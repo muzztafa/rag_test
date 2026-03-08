@@ -11,7 +11,7 @@ from typing import Optional
 
 import faiss
 import numpy as np
-from anthropic import Anthropic
+from groq import Groq
 from sentence_transformers import SentenceTransformer
 
 from .parser import parse_pdf
@@ -19,9 +19,10 @@ from .chunker import chunk_text
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-EMBED_MODEL = "all-MiniLM-L6-v2"   # fast, good quality, 384-dim
-TOP_K       = 5                     # chunks to retrieve per query
-INDEX_PATH  = Path("data/index")    # where we persist the FAISS index
+EMBED_MODEL = "all-MiniLM-L6-v2"          # fast, good quality, 384-dim
+GROQ_MODEL  = "llama-3.1-8b-instant"     # fast & free; swap to "llama-3.3-70b-versatile" for better quality
+TOP_K       = 5                           # chunks to retrieve per query
+INDEX_PATH  = Path("data/index")          # where we persist the FAISS index
 
 # ── RAG Pipeline ──────────────────────────────────────────────────────────────
 
@@ -29,7 +30,7 @@ class PaperRAG:
     def __init__(self):
         print("Loading embedding model...")
         self.embedder  = SentenceTransformer(EMBED_MODEL)
-        self.client    = Anthropic()
+        self.client    = Groq()   # reads GROQ_API_KEY from env
         self.chunks    : list[dict] = []   # {"text": ..., "source": ..., "page": ...}
         self.index     : Optional[faiss.IndexFlatL2] = None
         INDEX_PATH.mkdir(parents=True, exist_ok=True)
@@ -123,14 +124,14 @@ QUESTION:
 
 ANSWER:"""
 
-        response = self.client.messages.create(
-            model      = "claude-sonnet-4-20250514",
+        response = self.client.chat.completions.create(
+            model      = GROQ_MODEL,
             max_tokens = 1024,
             messages   = [{"role": "user", "content": prompt}],
         )
 
         return {
-            "answer"  : response.content[0].text,
+            "answer"  : response.choices[0].message.content,
             "sources" : chunks,
             "question": question,
         }

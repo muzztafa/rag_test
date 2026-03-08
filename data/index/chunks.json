@@ -1,0 +1,1232 @@
+[
+  {
+    "text": "Published as a conference paper at ICLR 2025\nSUFFICIENT CONTEXT: A NEW LENS ON RETRIEVAL\nAUGMENTED GENERATION SYSTEMS\nHailey Joren\u2217\nUC San Diego\nhjoren@ucsd.edu\nJianyi Zhang\u2020\nDuke University\njianyi.zhang@duke.edu\nChun-Sung Ferng\nGoogle\ncsferng@google.com\nDa-Cheng Juan\nGoogle\ndacheng@google.com\nAnkur Taly\nGoogle\nataly@google.com\nCyrus Rashtchian\nGoogle\ncyroid@google.com\nABSTRACT\nAugmenting LLMs with context leads to improved performance across many\napplications.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "le.com\nABSTRACT\nAugmenting LLMs with context leads to improved performance across many\napplications. Despite much research on Retrieval Augmented Generation (RAG)\nsystems, an open question is whether errors arise because LLMs fail to utilize the\ncontext from retrieval or the context itself is insufficient to answer the query. To\nshed light on this, we develop a new notion of sufficient context, along with a\nmethod to classify instances that have enough information to answer the query.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "context, along with a\nmethod to classify instances that have enough information to answer the query. We\nthen use sufficient context to analyze several models and datasets. By stratifying\nerrors based on context sufficiency, we find that larger models with higher baseline\nperformance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when\nthe context is sufficient, but often output incorrect answers instead of abstaining\nwhen the context is not.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "ext is sufficient, but often output incorrect answers instead of abstaining\nwhen the context is not. On the other hand, smaller models with lower baseline\nperformance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient\ncontext. We further categorize cases when the context is useful, and improves\naccuracy, even though it does not fully answer the query and the model errs without\nthe context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "ves\naccuracy, even though it does not fully answer the query and the model errs without\nthe context. Building on our findings, we explore ways to reduce hallucinations in\nRAG systems, including a new selective generation method that leverages sufficient\ncontext information for guided abstention. Our method improves the fraction of\ncorrect answers among times where the model responds by 2\u201310% for Gemini,\nGPT, and Gemma.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "raction of\ncorrect answers among times where the model responds by 2\u201310% for Gemini,\nGPT, and Gemma. Key findings and the prompts used in our autorater analysis are\navailable on our github.\n1\nINTRODUCTION\nProviding Large Language Models (LLMs) with additional context, such as in Retrieval Augmented\nGeneration (RAG) systems, has led to major improvements in LLM factuality and verifiability when\nadapting to new domains (Lewis et al., 2020).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "improvements in LLM factuality and verifiability when\nadapting to new domains (Lewis et al., 2020). In the case of open-domain question answering, a\nretrieval model provides context at inference time in the form of snippets or long-form text (Zhu\net al., 2021). Then, the model synthesizes the query along with this added context to generate the\nanswer.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": ", 2021). Then, the model synthesizes the query along with this added context to generate the\nanswer. Unfortunately, current RAG-based LLMs exhibit many undesirable traits, such as confidently\npredicting the incorrect answer with retrieved evidence (Mishra et al., 2024; Niu et al., 2024; Ru\net al., 2024), being distracted by unrelated information (Cuconasu et al., 2024; Yoran et al., 2024),\nand failing to properly extract answers from long text snippets (Hsieh et al., 2024; Liu et al., 2024).\nThe",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "ling to properly extract answers from long text snippets (Hsieh et al., 2024; Liu et al., 2024).\nThe ideal outcome is for the LLM to output the correct answer if the provided context contains\nenough information to answer the question when combined with the model\u2019s parametric knowledge.\nOtherwise, the model should abstain from answering and/or ask for more information.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "etric knowledge.\nOtherwise, the model should abstain from answering and/or ask for more information. One core\nchallenge in achieving this ideal outcome is building models that can use the provided context only\nwhen it helps answer the question correctly. Several works have investigated this issue by evaluating\n\u2217Work done during an internship at Google.\n\u2020Work done during an internship at Google.\n1\narXiv:2411.06037v3  [cs.CL]  23 Apr 2025",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "arXiv:2411.06037v3  [cs.CL]  23 Apr 2025",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 1
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nmodels in the presence of irrelevant information in the context (discussed in Section 2). However,\n\u201crelevant information\u201d can range from directly containing the answer to simply being topically related\nto the question. Even \u201cgolden\u201d or oracle documents in datasets vary in how much information they\nprovide about the query, and whether they directly inform the ground truth answer or not.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "ation they\nprovide about the query, and whether they directly inform the ground truth answer or not. In other\nwords, while the goal seems to be to understand how LLMs behave when they do or do not have\nsufficient information to answer the query, prior work fails to address this head-on.\nAs our first contribution, we put forth a new notion of sufficient context. We divide instances into two\ncategories based on whether the context provides enough information to construct an answer to the\nquery.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "gories based on whether the context provides enough information to construct an answer to the\nquery. The sufficient context designation is a function of an input pair consisting of one question and\nthe associated context. Crucially, it does not require a ground truth answer. Figure 1 shows examples\nand a breakdown of model responses after splitting the data based on sufficient vs.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "1 shows examples\nand a breakdown of model responses after splitting the data based on sufficient vs. insufficient context.\nTo divide the dataset, we use an LLM-based autorater to classify instances as sufficient or not. Here,\nan autorater is a model that evaluates instances based on a property, e.g., a sufficient context autorater.\nUsing our sufficient context autorater, we uncover new insights into LLM behavior and into existing\nbenchmark datasets.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "t context autorater, we uncover new insights into LLM behavior and into existing\nbenchmark datasets. First, we find models generate incorrect answers on a non-trivial fraction of\ninstances that have sufficient context to answer the query. In other words, open-book QA cannot\nbe solved by improving retrieval alone. Second, when given instances without sufficient context,\nmodels tend to hallucinate more than they abstain, especially for multi-hop questions.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "ient context,\nmodels tend to hallucinate more than they abstain, especially for multi-hop questions. This finding\ncomplements prior work, which shows that LLMs are not robust to noisy retrieval (Yoran et al.,\n2024; Wu et al., 2024). Third, models generate correct answers in many cases, even when the\nprovided context is insufficient. Surprisingly, this remains true after we filter out questions that the\nmodel answers correctly in a closed book (w/o RAG) setting.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "e after we filter out questions that the\nmodel answers correctly in a closed book (w/o RAG) setting. Together, our analysis deepens our\nunderstanding of RAG systems by revealing nuances in how models generate responses with retrieval.\nAs a final contribution, we explore ways to use sufficient context labels to reduce model hallucinations.\nWe implement a new selective generation framework that improves accuracy.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "duce model hallucinations.\nWe implement a new selective generation framework that improves accuracy. We use a smaller,\nintervention model to determine when the model generates or abstains, providing a controllable\ntrade-off. Moreover, we can combine our method with any LLM, including proprietary models like\nGemini and GPT.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "Moreover, we can combine our method with any LLM, including proprietary models like\nGemini and GPT. Our main result is that using sufficient context as an additional signal leads to\nmuch higher accuracy over the fraction of answered queries, for most coverage levels and across\nmultiple models/datasets. We also find that fine-tuning open-source models with sufficient context\ninformation does not easily reduce the hallucination rate.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "pen-source models with sufficient context\ninformation does not easily reduce the hallucination rate. Instead, for Mistral 3, fine-tuning can lead\nto a higher abstention rate at the cost of fewer correct answers. Key findings and the prompts used in\nour autorater analysis are available on our github.\nTo summarize, our main contributions are\n1.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "d in\nour autorater analysis are available on our github.\nTo summarize, our main contributions are\n1. We define the notion of sufficient context, unifying existing work on relevance for RAG systems.\nThen, we design a sufficient context autorater (achieving 93% accuracy), enabling us to label\ninstances scalably and to analyze model responses with or without sufficient context.\n2. Our analysis leads to several new findings about retrieval-augmented model performance.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "context.\n2. Our analysis leads to several new findings about retrieval-augmented model performance. One\ntakeaway is that SOTA LLMs output correct responses 35\u201362% of the time with insufficient\ncontext. Hence, intervention strategies to increase accuracy should not solely rely on sufficiency.\n3. Building on our findings above, we develop an efficient and general method for selective generation,\nusing both confidence and sufficient context signals.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "t and general method for selective generation,\nusing both confidence and sufficient context signals. Our method improves the fraction of correct\nanswers (among total model responses) by up to 2\u201310% for Gemini, GPT, and Gemma.\n2\nRELATED WORK\nMany papers have shown that reaping the benefits of RAG (e.g., better factuality) will require a deeper\nunderstanding of how LLMs respond to variations in the queries and provided context (Asai et al.,\n2024; Fan et al., 2024; Ram et al., 2023; Rau et al., 202",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "queries and provided context (Asai et al.,\n2024; Fan et al., 2024; Ram et al., 2023; Rau et al., 2024). We review two main areas. First, much\nwork has evaluated RAG systems with poor retrieval, uncovering cases where LLMs are led astray by\nirrelevant context. Another line of study aims to reduce LLM hallucinations in RAG settings.\n(Ir)relevant Context. Prior studies uncover a lack of robustness to imperfect retrieval.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "G settings.\n(Ir)relevant Context. Prior studies uncover a lack of robustness to imperfect retrieval. However,\nthese studies vary in terms of how they evaluate retrieval quality, without anchoring to a precise\n\u201crelevance\u201d definition. Shi et al. (2023a) adds sentences to math questions (based on GSM8K) which\n2",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 2
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nQuestion: Who is Lya L. married to?\nInsufficient \nContext\nLya L. married Tom in 2006\u2026 \nThey divorced in 2014\u2026 Lya went \non dates with Paul in 2018\u2026\nContext C\nSufficient \nContext\nLya L. married Paul in 2020\u2026 They \nlooked happy together at the \nrecent event.\nContext A\nExamples: sufficient context\nInsufficient \nContext\nLya L. is an astronaut, born in \nOhio\u2026. Lya has two children\u2026 \nLya\u2019s parents are lawyers\u2026\nContext D\nSufficient \nContext\nLya L.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "rn in \nOhio\u2026. Lya has two children\u2026 \nLya\u2019s parents are lawyers\u2026\nContext D\nSufficient \nContext\nLya L. \u2013 Wikipedia\nBorn: October 1, 1980\nSpouse: Paul (m. 2020)\nContext B\nCategorizing Model Responses (Musique Dataset)\nFigure 1: New insights into RAG systems by looking at whether instances have sufficient context.\nOn the left, we show examples of sufficient context; on the right, a breakdown of model responses on\nthe Musique dataset. Adding RAG improves the percentage of correct answers.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "wn of model responses on\nthe Musique dataset. Adding RAG improves the percentage of correct answers. Unfortunately, with\nRAG, models hallucinate more than abstain, and the insufficiency of the context does not account for\nthis major issue. Also, standard datasets have many instances with insufficient context (here, 55.4%).\nWe include results for other datasets (FreshQA, HotPotQA) in Appendix B, showing similar trends.\nshould not impact the answer at all (and GSM8K is designed to have sufficient",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "owing similar trends.\nshould not impact the answer at all (and GSM8K is designed to have sufficient context by definition).\nXie et al. (2024) looks at having counter-memory context, by either replacing the entity name with\nan erroneous one or using an LLM to generate a synthetic context supporting the erroneous entity.\nRet-Robust (Yoran et al., 2024) trains a model to be robust to irrelevant context, with an NLI-based\nentailment to determine relevance, and only uses the relevance scores to influ",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "xt, with an NLI-based\nentailment to determine relevance, and only uses the relevance scores to influence the training mixture\nof relevant vs. irrelevant documents. Wu et al. (2024) looks at questions where the LLM gets the\nanswer correct without retrieval and is non-robust to changes in the retrieval.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "ere the LLM gets the\nanswer correct without retrieval and is non-robust to changes in the retrieval. Multiple methods use\na model to predict relevance scores (as part of a larger pipeline), without calibration to a formal\ndefinition (Wang et al., 2024a; Zhou et al., 2024), including for iterative retrieval (Jiang et al., 2024;\nYan et al., 2024). In terms of analysis studies, Cuconasu et al.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "tive retrieval (Jiang et al., 2024;\nYan et al., 2024). In terms of analysis studies, Cuconasu et al. (2024) distinguishes golden and\nrelevant documents, but simply uses \u201cdoes not contain the answer\u201d as a proxy for irrelevant context.\nReducing Hallucinations.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "imply uses \u201cdoes not contain the answer\u201d as a proxy for irrelevant context.\nReducing Hallucinations. There have also been efforts to improve RAG factuality on open-book QA\ntasks (Asai et al., 2023; Mineiro, 2024; Simhi et al., 2024; Wang et al., 2024b; Zhang et al., 2024b).\nThe main theme is to improve both the generation and retrieval quality, often by fine-tuning one or\nmore components.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "s to improve both the generation and retrieval quality, often by fine-tuning one or\nmore components. Also, since RAG leads to very long contexts, another issue that arises is the \u201clost\nin the middle\u201d problem (Hsieh et al., 2024; Liu et al., 2024; Yu et al., 2024). These works start with\nthe premise that the provided query/context should be precisely answerable by the LLM, and hence,\nonly analyze their findings in the sufficient context scenario.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "ly answerable by the LLM, and hence,\nonly analyze their findings in the sufficient context scenario. Independent of RAG, many papers\nhave studied interventions and tools for calibrating LLM confidence in their responses (Chuang\net al., 2024; Kadavath et al., 2022; Yin et al., 2023; Zhang et al., 2024a) and performance across\ndisaggregated subsets of data (Paes et al., 2022; Joren et al., 2023).\n3\nSUFFICIENT CONTEXT\nAt a high level, our aim is to classify input instances based on whether the cont",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "SUFFICIENT CONTEXT\nAt a high level, our aim is to classify input instances based on whether the context contains enough\ninformation to answer the query. We split possible contexts into two cases: (1) Sufficient Context.\nThe context is sufficient to answer the query if it contains all the necessary information to provide a\ndefinitive answer. (2) Insufficient Context. Otherwise, a context is insufficient.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "tion to provide a\ndefinitive answer. (2) Insufficient Context. Otherwise, a context is insufficient. A context may also\nbe insufficient if the query requires specialized knowledge that is not provided in the context or if\nthe information in the context is incomplete, inconclusive, or contradictory. In this section, we more\nthoroughly discuss sufficient context. Then, we show how to accurately and scalably label instances.\n3",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "scalably label instances.\n3",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 3
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\n3.1\nDEFINITION OF SUFFICIENT CONTEXT\nWe first set some notation for a generic open-domain question-answering setting following Trivedi\net al. (2020). Consider a dataset D with instances of the form q = (Q, C; A), where Q is the query\nand C is the context that consists of a set of facts.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "f the form q = (Q, C; A), where Q is the query\nand C is the context that consists of a set of facts. At inference time, we also consider instances\nq\u2032 = (Q, C) without the ground truth answer, where the goal is to predict an answer A\u2032 from Q, C,\nand the model\u2019s parametric knowledge. To measure correctness, we compare A\u2032 and A, where there\nare many options such as exact match, F1 score, or an LLM-based assessment of answer sameness\n(we use an LLM).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "ptions such as exact match, F1 score, or an LLM-based assessment of answer sameness\n(we use an LLM). Using this notation, we can now define our notion of sufficient context.\nDefinition (Sufficient Context). An instance q\u2032 = (Q, C) has sufficient context if and only if there\nexists an answer A\u2032 such that A\u2032 is a plausible answer to the question Q given the information in C.\nTo understand this, we can build on the Attributable to Identified Sources (AIS) framework (Rashkin\net al., 2023).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "this, we can build on the Attributable to Identified Sources (AIS) framework (Rashkin\net al., 2023). Entailment via AIS answers a slightly different question. Namely, given an instance\nq = (Q, C; A), the entailment objective is to determine the truth value of the proposition: The\nanswer to the question Q is A given the information in C.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "ne the truth value of the proposition: The\nanswer to the question Q is A given the information in C. The key difference between entailment\nand sufficient context is that for sufficient context we do not presuppose that we have the answer A\u2032\nin advance, only that such an answer exists. Finally, we only consider \u201cplausible\u201d answers, where\nwe mean that A\u2032 could be an answer to the question Q. For example, if the question asks about a\nperson\u2019s birthplace, then A\u2032 should be a location.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "tion Q. For example, if the question asks about a\nperson\u2019s birthplace, then A\u2032 should be a location. We note that this allows for the possibility that the\ncontext contains an incorrect answer to the question. This is a key requirement, because (i) we would\nlike to be able to use signal from sufficient context at inference time, where we do not have ground\ntruth answers (see Section 5.1) and (ii) we hope to elucidate findings that are robust to ground truth\nlabel noise.\nRemark 1 (Multi-hop querie",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "e hope to elucidate findings that are robust to ground truth\nlabel noise.\nRemark 1 (Multi-hop queries). In most benchmark dataset (e.g., Musique, HotPotQA), models are\nexpected to be able to do multi-hop reasoning up to four hops, in which they must combining facts to\nform the answer. However, they should not infer connections that are not in the context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "ng facts to\nform the answer. However, they should not infer connections that are not in the context. For example,\nif \u201cBob\u2019s mother was born in New York\u201d then this does not suffice to say Bob was born in New York.\nBut, if the context also says \u201cBob\u2019s mother is Alice...\u201d and \u201c... all of Alice\u2019s children were born in\nNew York\u201d then this instance has sufficient context.\nRemark 2 (Ambiguous queries).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "dren were born in\nNew York\u201d then this instance has sufficient context.\nRemark 2 (Ambiguous queries). If the query is ambiguous, then the context is sufficient if and\nonly if (i) the context can disambiguate the query and (ii) the context provides an answer to the\ndisambiguated query. For example, the question could be \u201cWhat sport does Mia play?\u201d and the\ncontext could contain both \u201cMia, from New York, plays basketball. . . \u201d and \u201c...",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "Mia play?\u201d and the\ncontext could contain both \u201cMia, from New York, plays basketball. . . \u201d and \u201c... Mia, from California,\nplays volleyball.\u201d This is sufficient because if the query is referring to either Mia from New York or\nBob from California, then the context can answer the question.\nRemark 3 (Ambiguous contexts). Assume the context contains multiple plausible answers to the\nquery.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "Remark 3 (Ambiguous contexts). Assume the context contains multiple plausible answers to the\nquery. Then it is sufficient if and only if it also provides enough information to distinguish between\nqueries that would lead to each answer. For example, if the question is \u201cWhat country does Ali live\nin?\u201d and the context is \u201cAli lives in Paris\u201d then this instance does not have sufficient context because\nit is not clear if Ali lives in Paris, France or Paris, Texas, USA.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "have sufficient context because\nit is not clear if Ali lives in Paris, France or Paris, Texas, USA. If the context further contains \u201cThis\nweekend, Ali took the train from Paris to Marseille.\u201d Then this becomes sufficient because it is almost\ncertain that Ali lives in France as one cannot take a train from Texas to France.\n3.2\nSUFFICIENT CONTEXT AUTORATER\nNext, we consider automating the task of labeling whether instances have sufficient context or not.\nWe investigate two questions: (1) Can toda",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "abeling whether instances have sufficient context or not.\nWe investigate two questions: (1) Can today\u2019s models achieve high accuracy on a challenging,\nhuman-annotated dataset? (2) How does an entailment model compare to general-purpose LLMs? To\nanswer these questions, we evaluate methods on human-labeled data. Table 1 shows that Gemini 1.5\nPro can serve as an accurate autorater to label instances in terms of sufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "Gemini 1.5\nPro can serve as an accurate autorater to label instances in terms of sufficient context. It achieves\n93% accuracy, outperforms other methods, and operates without needing a ground truth answer.\nSufficient Context Labeled Dataset. Using the above definition, we construct gold labels for\neach (query, context) pair. We did not use ground truth answers or model responses.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "gold labels for\neach (query, context) pair. We did not use ground truth answers or model responses. For\nthe instances, we sample a total of 115 instances (queries, contexts, and answers) from standard\nbenchmarks (PopQA, FreshQA, Natural Questions, EntityQuestions). We design the dataset to\nbe very challenging, including single- and multi-hop questions, as well as adding highly related\n4",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 4
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nTable 1: Sufficient Context AutoRater. Evaluating model ability to classify sufficient context on a\ngold-labeled dataset of 115 (query, context; answer) instances. Gemini 1.5 Pro (1-shot)\nperforms the best, while FLAMe can be a cheaper alternative. TRUE-NLI and Contains GT need\nground truth (GT) answers, while others only use (query, context).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "ve. TRUE-NLI and Contains GT need\nground truth (GT) answers, while others only use (query, context). Best in column in bold.\nMetrics:\nF1 Score\nAccuracy\nPrecision\nRecall\nNo GT Answer\nMethods\nGemini 1.5 Pro (1-shot)\n0.935\n0.930\n0.935\n0.935\n\u2713\nGemini 1.5 Pro (0-shot)\n0.878\n0.870\n0.885\n0.871\n\u2713\nFLAMe (fine-tune PaLM 24B)\n0.892\n0.878\n0.853\n0.935\n\u2713\nTRUE-NLI (fine-tune T5 11B)\n0.818\n0.826\n0.938\n0.726\nContains GT\n0.810\n0.809\n0.870\n0.758\ninformation in the context even if it is not sufficient (e.g., a name",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "ins GT\n0.810\n0.809\n0.870\n0.758\ninformation in the context even if it is not sufficient (e.g., a named entity from the question often\nappears in the context). We evaluate methods\u2019 abilities to classify sufficient context (binary labels).\nMethods: Operating on Query-Context pairs. We use Gemini 1.5 Pro with either instructions\n(0-shot) or both instructions and a 1-shot example, held out from our dataset. FLAMe 24B is a\ngeneral autorater model (Vu et al., 2024), but it has a small context window.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "ataset. FLAMe 24B is a\ngeneral autorater model (Vu et al., 2024), but it has a small context window. For FLAMe, we divide\nthe contexts into 1600 token chunks and ask whether each chunk is sufficient. If any chunk is labeled\nsufficient, we consider the instance to have sufficient context; otherwise, it\u2019s labeled as insufficient.\nWe design prompts (in Appendix C) for both models based on the sufficient context definition above.\nMethods: When a Ground Truth (GT) Answer is Available.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "d on the sufficient context definition above.\nMethods: When a Ground Truth (GT) Answer is Available. For two baselines (TRUE-NLI,\nContains GT), we use answers as an additional input to classify sufficient context. TRUE-NLI is a\nfine-tuned entailment model (Honovich et al., 2022) that checks if the context entails one of the GT\nanswers. Contains GT checks if a GT answer appears in the context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "the context entails one of the GT\nanswers. Contains GT checks if a GT answer appears in the context. Comparing to entailment is\nparticularly interesting because if a given answer A is entailed by (Q, C), then the context is also\nsufficient. On the other hand, the reverse is not true, since the answer A is only one possible choice\nfor A\u2032. As one consequence, if the ground truth answer A is incorrect, then it may not be entailed by\nthe context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "consequence, if the ground truth answer A is incorrect, then it may not be entailed by\nthe context. This happens when a named entity is ambiguous (e.g., two people with the same name),\nand the GT answer is based on one of the people while the context describes the other.\nResults. Table 1 shows that Gemini 1.5 Pro (1-shot) performs the best overall in terms of F1 score\nand accuracy.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "le 1 shows that Gemini 1.5 Pro (1-shot) performs the best overall in terms of F1 score\nand accuracy. As expected, TRUE-NLI has higher precision and lower recall: it measures entailment,\nwhich implies sufficient context. FLAMe outperforms TRUE-NLI in F1 and accuracy, but lags behind\nGemini (1-shot), likely because it is a smaller model. The Contains GT method works surprisingly\nwell, indicating that the presence of a ground truth answer correlates with context sufficiency.\nDiscussion.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "dicating that the presence of a ground truth answer correlates with context sufficiency.\nDiscussion. In real-world scenarios, we cannot expect candidate answers when evaluating model\nperformance. Hence, it is desirable to use a method that works using only the query and context.\nAmong these methods, Gemini 1.5 Pro (1-shot) has high accuracy and balanced precision and recall.\nTherefore, we use it in Section 4 as our main method for analyzing datasets and model responses.\nLater, in Section 5.1, we",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "n Section 4 as our main method for analyzing datasets and model responses.\nLater, in Section 5.1, we use FLAMe as a computationally efficient autorater to provide a signal for\nselective generation. Our comparison with TRUE-NLI and Contains GT confirms that classifying\nsufficient context is a different (and more complex) task than determining entailment.\n4\nA NEW LENS ON RAG PERFORMANCE\nWe set out to understand RAG performance by looking at sufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "W LENS ON RAG PERFORMANCE\nWe set out to understand RAG performance by looking at sufficient context. We first analyze datasets\n(Section 4.1), then we investigate model performance with/without sufficient context (Section 4.2). We\nqualitatively discuss cases where insufficient context leads to correct model responses (Section 4.3).\n4.1\nDO BENCHMARK DATASETS HAVE HIGH SUFFICIENT CONTEXT?\nWe introduce the datasets that we use for our analysis.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "HMARK DATASETS HAVE HIGH SUFFICIENT CONTEXT?\nWe introduce the datasets that we use for our analysis. Then, we investigate the percentage of\ninstances in these datasets that have sufficient context (according to our autorater). For our study, we\ndo not aim to optimize the retrieval methods (which could increase the sufficient context percentage).\n5",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 5
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nFreshQA\nHotpotQA\nMusique\n0\n20\n40\n60\n80\n100\n% of Dataset with Sufficient Context\n77.4\n46.2\n44.6\n77.4\n46.2\n44.6\n63.7\n45.4\n33.4\nMeasuring Sufficiency by Context Length\n10000 Tokens\n6000 Tokens\n2000 Tokens\nFigure 2: We compare the % of instances that our autorater labels as sufficient across datasets,\neither with the first 10k, 6k, or 2k tokens of the provided sources.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "as sufficient across datasets,\neither with the first 10k, 6k, or 2k tokens of the provided sources. FreshQA has hand-curated URLs\nthat support the answers and exhibits high sufficient context. HotPotQA and Musique have lower\nsufficient context (and even lower with 2000 tokens). We use 6000 token contexts in the remainder.\nThis is not the focus of our work, as we wish to understand how models perform with or without\nsufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "e focus of our work, as we wish to understand how models perform with or without\nsufficient context. Having a mix of both is inevitable in generic RAG systems.\nDatasets. We consider FreshQA, Musique-Ans, and HotpotQA as a representative spread of open\nbook QA datasets. FreshQA (Vu et al., 2023) evaluates time-sensitive information and has up-to-date\nURLs that should support an answer to the queries, which we use to construct the context (see\nAppendix A.3 for details on the retrieval).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "the queries, which we use to construct the context (see\nAppendix A.3 for details on the retrieval). We use the \u2018True Premise\u2019 setting (452 instances), skipping\n\u2018False Premise\u2019 questions that mislead by design. Musique-Ans (Trivedi et al., 2022) is a multi-hop\nQA benchmark, created by composing two to four single-hop interconnected questions. Here, \u2018Ans\u2019\nis the standard \u2018answerable\u2019 subset. Musique instances have 20 supporting text snippets as sources,\nwhich we use as the context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "subset. Musique instances have 20 supporting text snippets as sources,\nwhich we use as the context. HotPotQA (Yang et al., 2018) is a Wikipedia-based QA dataset, with\nsingle- and multi-hop questions. The corpus is a large set of snippets; we retrieve the top 5 as the\ncontext (via REPLUG (Shi et al., 2023b) from FlashRAG (Jin et al., 2024)). We randomly sample\n500 instances from the development sets of Musique-Ans and HotPotQA for evaluation.\nSufficient Context % of Datasets.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "m the development sets of Musique-Ans and HotPotQA for evaluation.\nSufficient Context % of Datasets. Figure 2 shows the fraction of instances that our autorater\nclassifies as having sufficient context. We explore three context lengths, ranging from a maximum\nof 2000 to maximum of 10000 tokens. The motivation behind this is to assess if there is a large\nchange in sufficient context if we were to simply truncate the retrieval (e.g., for models that have\nsmall context windows).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "text if we were to simply truncate the retrieval (e.g., for models that have\nsmall context windows). In general, we see a modest difference from 2000 to 6000 token limit, but\neffectively none from 6000 to 10000 tokens. FreshQA has the highest sufficient context percentage,\nwhich makes sense as the context comes from oracle supporting documents. The lower sufficient\ncontext in Musique is perhaps surprising, given that the retrieval is fixed as part of the dataset.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "context in Musique is perhaps surprising, given that the retrieval is fixed as part of the dataset. From\nthe results in Figure 2, we truncate at 6000 tokens for all three datasets in the remainder of the paper.\n4.2\nINITIAL FINDINGS BASED ON SUFFICIENT CONTEXT\nIn general, the ideal behavior for a language generation model is to answer questions correctly when\npossible and to otherwise abstain.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "a language generation model is to answer questions correctly when\npossible and to otherwise abstain. RAG seeks to move models towards this desired behavior, such\nthat the provided context shifts hallucinations to correct answers, or to abstentions if needed. We\nanalyze several cases to assess how far we are from this ideal trade-off.\nExperimental Set-up and LLMEval.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "e several cases to assess how far we are from this ideal trade-off.\nExperimental Set-up and LLMEval. We employed a basic chain of thought (CoT) prompting\napproach, with the prompt structure and further information detailed in Appendix C.4. We then\nprocessed the outputted answers to identify matches between the response and any of the ground truth\nanswers.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "the outputted answers to identify matches between the response and any of the ground truth\nanswers. Responses where a clear correct match could not be determined were processed through\nthe LLMEval pipeline using a zero-shot approach, with the prompt based on Krishna et al. (2024)\n(see Appendix C.3). Then, for each example, we can rate it as \u201ccorrect\u201d or \u201cabstain\u201d or \u201challucinate\u201d\ndepending on the LLMEval output.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "example, we can rate it as \u201ccorrect\u201d or \u201cabstain\u201d or \u201challucinate\u201d\ndepending on the LLMEval output. We use an LLM for evaluation instead of checking for an exact\nmatch because it is more robust to syntactic variations. See Appendix B.3 for details and examples.\nModels Abstain Less with RAG. While overall performance improves with RAG, the introduction\nof additional context paradoxically reduces the model\u2019s ability to abstain from answering when\n6",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "he model\u2019s ability to abstain from answering when\n6",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 6
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nCorrect\nAbstain\nHalluc.\n0%\n20%\n40%\n60%\n80%\n100%\nGemini 1.5 Pro\nCorrect\nAbstain\nHalluc.\nGPT 4o\nCorrect\nAbstain\nHalluc.\nClaude 3.5 Sonnet\nCorrect\nAbstain\nHalluc.\nGemma 27B\nCorrect\nAbstain\nHalluc.\n0%\n20%\n40%\n60%\n80%\n100%\nGemini 1.5 Pro\nCorrect\nAbstain\nHalluc.\nGPT 4o\nCorrect\nAbstain\nHalluc.\nClaude 3.5 Sonnet\nCorrect\nAbstain\nHalluc.\nGemma 27B\nCategorizing RAG Responses: Sufficient vs Insufficient Context\nSufficient Context\nInsufficient Context\nFreshQA\nMusi",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "G Responses: Sufficient vs Insufficient Context\nSufficient Context\nInsufficient Context\nFreshQA\nMusique\nHotpotQA\nFigure 3: Model Performance on Datasets Stratified by Sufficient Context. Given sufficient\ncontext, models have a higher correct percentage on these challenging datasets.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "xt. Given sufficient\ncontext, models have a higher correct percentage on these challenging datasets. Performance drops,\nbut the models are still able to answer a large portion of questions correct without sufficient context.\nOne prevailing issue is that all models hallucinate rather than abstain in many cases with insufficient\ncontext. The smallest model Gemma 27B struggles to avoid hallucinations given insufficient context.\nappropriate.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "smallest model Gemma 27B struggles to avoid hallucinations given insufficient context.\nappropriate. Without RAG, Claude 3.5 Sonnet abstains on 84.1% questions, while with RAG, the\nfraction of abstentions drops to 52%. Similarly, GPT 4o\u2019s abstention fraction moves from 34.4%\nto 31.2% and Gemini 1.5 Pro\u2019s drops from 100% to 18.6%.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "PT 4o\u2019s abstention fraction moves from 34.4%\nto 31.2% and Gemini 1.5 Pro\u2019s drops from 100% to 18.6%. This phenomenon may arise from the\nmodel\u2019s increased confidence in the presence of any contextual information, leading to a higher\npropensity for hallucination rather than abstention.\nModels Hallucinate with Both Sufficient and Insufficient Context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "lucination rather than abstention.\nModels Hallucinate with Both Sufficient and Insufficient Context. Considering Figure 3, models\ngenerally achieve higher accuracy with sufficient context (higher green bars, top row) than without\nsufficient context (lower green bars, bottom row). However, looking at each row separately, we\ndiscover several findings.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "ower green bars, bottom row). However, looking at each row separately, we\ndiscover several findings. First, in the sufficient context case (top row), we see that models hallucinate\nmore than they abstain (red bars are higher than blue bars, usually). The trend holds across all\nthree datasets. Moving to insufficient context (bottom row), we find a different distribution of model\nresponses, with more abstentions and hallucinations. This tendency varies notably across different\nmodels.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "ses, with more abstentions and hallucinations. This tendency varies notably across different\nmodels. For instance, Claude abstains more (higher blue bars) with insufficient context, but answers\nfewer questions correctly (lower green bars) than Gemini and GPT. These differences underscore\nthe potential for improvement in both retrieval and reasoning capabilities.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "e differences underscore\nthe potential for improvement in both retrieval and reasoning capabilities. Overall, Gemma has\nmuch more hallucinations (higher red bars) than the other models, except for HotPotQA, where we\nattribute the higher accuracy to the smaller retrieved contexts.\n4.3\nQUALITATIVELY ANALYZING RESPONSES WITH INSUFFICIENT CONTEXT\nOne curious observation in our analysis is the ability of models to sometimes provide correct answers\neven when presented with insufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "bility of models to sometimes provide correct answers\neven when presented with insufficient context. For example, from Figure 3, all three models are able\nto correctly answer upwards of 35% of instances with insufficient context on HotpotQA. A natural\nassumption is that the models already know the answer from pre-training, and they can generate a\ncorrect response from parametric memory.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "know the answer from pre-training, and they can generate a\ncorrect response from parametric memory. However, this only explains part of the story.\nLooking deeper, we provide a qualitative categorization in Table 2 of instance types where our\nautorater labels an instance as insufficient context, while the LLM evaluator marks the model answer\n7",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 7
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nInstance type\nWhy model may be correct\nExample\nYes/No question\n50% chance of correct\nQ: Is there a total eclipse in the United States this year?\nLimited choice\nSome chance of correct\nQ: Which band has more members, Chvrches or\nGoodbye Mr.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "year?\nLimited choice\nSome chance of correct\nQ: Which band has more members, Chvrches or\nGoodbye Mr. Mackenzie?\nMulti-hop: fragment\nUse parametric inference\nQ: Who did the original voice for the character\nwhose series Mickey\u2019s Safari in Letterland is from?\nContext says Mickey\u2019s Safari is a video game\nand Walt Disney voices Mickey Mouse in cartoons.\nMust infer the game is in the Mickey Mouse series.\nMulti-hop: partial\nUse parametric knowledge\nQ: Claudine\u2019s Return starred the actress who played\nwh",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": ".\nMulti-hop: partial\nUse parametric knowledge\nQ: Claudine\u2019s Return starred the actress who played\nwhich role on \u201cMarried...with Children\u201d?\nContext lists actresses but not their roles in\n\u201cMarried...with Children\u201d. Must know extra facts.\nToo many hops\nExecute complex reasoning\nQ: How many cyclists have won all three of women\u2019s\ncycling Grand Tours equivalents in the same year?\nContext requires cross-referencing lists of events\nand lists of winners while tracking winners by year.\nAmbiguous query\nGue",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "referencing lists of events\nand lists of winners while tracking winners by year.\nAmbiguous query\nGuess right interpretation\nQ: Who is the spouse of a cast member from King\nof the Mountain?\nContext has many cast members and query/context do\nnot specify which spouse to answer about.\nRater error\nMislabel insuff. or correct\n\u2014\nClosed-book correct\nKnown from pre-training\n\u2014\nTable 2: Qualitative Analysis of Correct Answer & Insufficient Context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "ct\nKnown from pre-training\n\u2014\nTable 2: Qualitative Analysis of Correct Answer & Insufficient Context. Examining model\nresponses across datasets, we identify common cases where the model generates a correct answer\neven though our autorater labels the instance as insufficient. We categorize such instances into eight\ntypes, as well as provide examples.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "nstance as insufficient. We categorize such instances into eight\ntypes, as well as provide examples. Given that models are also correct on many questions in the\nclosed-book setting, we believe this mostly explains the 35\u201362% correct rate with insufficient context.\nas correct. For example, one type accounts for when the provided context is not sufficient to answer the\nquery, but it bridges gaps in the model\u2019s knowledge.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "rovided context is not sufficient to answer the\nquery, but it bridges gaps in the model\u2019s knowledge. Another type is when the retrieved information\nclarifies ambiguities inherent in the question (without answering the question). Finally, we also have\nthe times where either the autorater or the evaluator model makes an error. We note that our analysis\nexpands on prior work by Yoran et al.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "the evaluator model makes an error. We note that our analysis\nexpands on prior work by Yoran et al. (2024), who also find a large fraction of cases where the model\nis correct with RAG (but not without) even though the context does not contain the answer.\nWe additionally investigated cases where the autorater labels an instance as having sufficient context\nwhile the LLM evaluator marks the answer as incorrect.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "bels an instance as having sufficient context\nwhile the LLM evaluator marks the answer as incorrect. One source of these discrepancies occurs\nwhen the ground truth answer conflicts with the answer provided in the source. This represents a key\ndifference from methods that measure entailment, where context is evaluated relative to a specific\nground truth answer (see Table 1).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "ure entailment, where context is evaluated relative to a specific\nground truth answer (see Table 1). Another source of errors arises when the autorater correctly\nidentifies that the necessary information is present, but the model fails to properly compose the\ninformation (e.g., in multihop questions or questions requiring arithmetic).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "to properly compose the\ninformation (e.g., in multihop questions or questions requiring arithmetic). In a substantial number of\ncases, however, determining the source of the error proves challenging.\n5\nTECHNIQUES TO REDUCE HALLUCINATIONS WITH RAG\nFrom our previous analysis, we have seen that models may hallucinate rather than abstain and that\nthis happens more with RAG than in a closed-book setting.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "y hallucinate rather than abstain and that\nthis happens more with RAG than in a closed-book setting. A natural next question is whether we\ncan prompt or fine-tune a model to perform closer to the ideal case. Can we steer the model to either\noutput the correct answer or abstain, while hallucinating an incorrect answer as little as possible?\n5.1\nSELECTIVE RAG USING SUFFICIENT CONTEXT SIGNAL\nOne simple solution to improving RAG performance would be to use the sufficient context autorater\nto abstain",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "le solution to improving RAG performance would be to use the sufficient context autorater\nto abstain given insufficient context. However, this heavy-handed approach can lower overall\nperformance, since all models answer some questions correctly even with insufficient context, as\ndescribed in Table 2 and demonstrated in Figure 3. Instead, we propose a method for combining\n8",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 8
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nthe sufficient context autorater outputs with model self-rated confidence scores to tune a selective\naccuracy-coverage trade-off, where \u201ccoverage\u201d denotes the portion of inputs on which the model does\nnot abstain.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "erage trade-off, where \u201ccoverage\u201d denotes the portion of inputs on which the model does\nnot abstain. Specifically, we use these signals to train a simple linear model to predict hallucinations,\nand then use it to set coverage-accuracy trade-off thresholds.\nThis mechanism differs from other strategies for improving abstention in two key ways.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "f thresholds.\nThis mechanism differs from other strategies for improving abstention in two key ways. First, because\nit operates independently from generation, it mitigates unintended downstream effects, whereas\nstrategies like fine-tuning to improve abstention can inadvertently worsen performance on certain\ninputs (see Section 5.2).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "ning to improve abstention can inadvertently worsen performance on certain\ninputs (see Section 5.2). Second, it offers a controllable mechanism for tuning abstention, which\nallows for different operating settings in differing applications, such as strict accuracy compliance in\nmedical domains or maximal coverage on creative generation tasks.\nAbstention Signals\nWe utilize two main signals for abstention: the self-rated probabilities as\nin Li et al. (2024); Kadavath et al.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "wo main signals for abstention: the self-rated probabilities as\nin Li et al. (2024); Kadavath et al. (2022) and the sufficient context autorater. For the self-rated\nprobabilities, we use two strategies: P(True) and P(Correct). P(True) requires sampling answers\nfrom the model multiple times, and then prompting the model multiple times to label each model as\ncorrect or incorrect, resulting in a final probability of correctness associated with each question as in\nKadavath et al. (2022).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "ng in a final probability of correctness associated with each question as in\nKadavath et al. (2022). For proprietary models, where extensive querying is prohibitively expensive,\nwe use P(Correct) instead. We adapt the probability-generating prompt from Li et al. (2024) to obtain\nthe model\u2019s response and its estimated probability of correctness. For the sufficient context signal,\nwe use the binary label from an autorater.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "bility of correctness. For the sufficient context signal,\nwe use the binary label from an autorater. Our hypothesis is that combining these signals should lead\nto more effective abstention, particularly in cases where the context is insufficient.\nMethods. We calculate P(True) by sampling 20 responses for each question and querying the model\n5 times to evaluate whether the answer is correct or incorrect (without using the ground truth) as\nin Kadavath et al. (2022).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "er the answer is correct or incorrect (without using the ground truth) as\nin Kadavath et al. (2022). For P(Correct), the prompt requests the most likely and second most\nlikely answers along with their probabilities. We use string matching to extract the response and\nself-predicted probability, keeping the one with the highest probability. To determine sufficient\ncontext, we use FLAMe, a small and efficient model for determining the sufficient context label.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "ent\ncontext, we use FLAMe, a small and efficient model for determining the sufficient context label. We\ndivide the retrievals into chunks of 1600 tokens to fit in the context window and label the context as\nsufficient if any of these chunks are sufficient.\nWe combine the binary sufficient context label with the self-rated answer probability (P(True) for\nopen-source models or P(Correct) for proprietary models) in a simple logistic regression model to\npredict hallucinations with 100 iterations of",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "tary models) in a simple logistic regression model to\npredict hallucinations with 100 iterations of random hyperparameter search. At inference time, we\nuse the logistic regression model scores to threshold the outputs, abstaining when the score is below\na chosen threshold as in Joren et al. (2024). We measure the added value for selective accuracy\nof the sufficient context signal (purple line in Figure 4) by comparing it with the model self-rated\nconfidence alone (gray line).\nResults.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "e line in Figure 4) by comparing it with the model self-rated\nconfidence alone (gray line).\nResults. We find that our approach leads to a better selective accuracy-coverage trade-off compared\nto using model confidence alone. In particular, see gains of over 10% for Gemma 27B on HotpotQA\nin the highest accuracy regions, and gains of over 5% for Gemini 1.5 Pro on the same dataset near the\n70% coverage region.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "y regions, and gains of over 5% for Gemini 1.5 Pro on the same dataset near the\n70% coverage region. These gains are less pronounced on datasets with lower overall accuracy, such\nas when using Gemma 27B on Musique. In this scenario, the low overall performance (18.4%) likely\nmeans that most of the predictive gains are seen by using the self-rated confidence to predict errors\nfor the majority of samples. As a result, there is no added benefit from the sufficient context signal.\nDiscussion.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "y of samples. As a result, there is no added benefit from the sufficient context signal.\nDiscussion. As expected, we see a downward trend in which higher coverage leads to lower selective\naccuracy for both methods. We conclude that the selective generation mechanism with sufficient\ncontext has an added benefit for accuracy-coverage trade-offs compared to self-rated confidence\nalone.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "ntext has an added benefit for accuracy-coverage trade-offs compared to self-rated confidence\nalone. As a prerequisite for our method, models should have a non-trivial accuracy on sufficient and\ninsufficient context instances. Then, intuitively, we can prioritize answering questions the model is\nlikely to get right before those the model struggles with.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "ioritize answering questions the model is\nlikely to get right before those the model struggles with. While ordering examples is impossible in\nreal settings, we can estimate a coverage level and use a threshold to choose when to answer.\n5.2\nFINE-TUNING\nWe also consider fine-tuning models to increase their ability to abstain instead of outputting an\nincorrect answer. To do so, we train the models with some examples that contain \u201cI don\u2019t know\u201d\ninstead of their original ground truth answer.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "models with some examples that contain \u201cI don\u2019t know\u201d\ninstead of their original ground truth answer. The intuition here is that training explicitly on such\n9",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 9
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nSelective Accuracy (%)\nGemini 1.5 Pro - HotpotQA\nP(Correct)\nP(Correct) + Suff. Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nGPT 4o - HotpotQA\nP(Correct)\nP(Correct) + Suff. Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nGemma 27B - HotpotQA\nP(True)\nP(True) + Suff.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nGemma 27B - HotpotQA\nP(True)\nP(True) + Suff. Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nSelective Accuracy (%)\nGemini 1.5 Pro - Musique\nP(Correct)\nP(Correct) + Suff. Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n60\n70\n80\n90\n100\nGPT 4o - Musique\nP(Correct)\nP(Correct) + Suff. Context\n0\n20\n40\n60\n80\n100\nCoverage (%)\n0\n20\n40\n60\n80\n100\nGemma 27B - Musique\nP(True)\nP(True) + Suff. Context\nFigure 4: Selective Generation: Coverage vs.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "100\nGemma 27B - Musique\nP(True)\nP(True) + Suff. Context\nFigure 4: Selective Generation: Coverage vs. Selective Accuracy. For selective generation, we\nuse a linear combination of sufficient context and self-rated confidence (purple) or confidence alone\n(gray). The x-axis shows coverage (% of questions answered); the y-axis shows accuracy at each\ncoverage (# correct / # answered).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "rage (% of questions answered); the y-axis shows accuracy at each\ncoverage (# correct / # answered). The combined approach matches or outperforms the baseline\nconfidence-only method, especially on HotpotQA, where our method improves accuracy for most\ncoverages. For Gemma 27B on Musique, the methods are identical (coeff. for stuff. context is 0).\ninputs could encourage the model to abstain instead of hallucinating.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "eff. for stuff. context is 0).\ninputs could encourage the model to abstain instead of hallucinating. We also consider multiple\nsettings, such as only changing the answers when the example has insufficient context. We present\nfull details in Appendix B.1. The main takeaways are that fine-tuned models (i) have a higher rate of\ncorrect answers in many cases, but (ii) still hallucinate quite often and more than they abstain.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "of\ncorrect answers in many cases, but (ii) still hallucinate quite often and more than they abstain. Overall,\nit is likely possible to use fine-tuning to steer the model towards better abstention and correctness, but\nmore work is needed to determine develop a reliable strategy that can balance these objectives.\n6\nCONCLUSION\nOur work provided a new lens on LLM responses in RAG systems centered around our notion of\nsufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "rovided a new lens on LLM responses in RAG systems centered around our notion of\nsufficient context. We constructed a sufficient context autorater, which enabled scalable insights into\nmodel performance on different types of instances. Our analysis revealed that even with sufficient\ncontext, LLMs frequently hallucinate answers. We also found, surprisingly, many cases where\na model will output a correct answer with access to only insufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "gly, many cases where\na model will output a correct answer with access to only insufficient context. Qualitatively, we\ncategorized such instances, leading to a fuller picture of ways context can be useful. Finally, we\ndemonstrated a general-purpose selective generation method, which applies to Gemini, GPT, and\nGemma, and can reduce hallucinations by 2\u201310% on queries that the model answers.\nLimitations.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "T, and\nGemma, and can reduce hallucinations by 2\u201310% on queries that the model answers.\nLimitations. Our analysis focuses on QA datasets, but summarization tasks also utilize context,\nwhich may or may not be sufficient. For example, models may behave differently on the prompt\n\u201cSummarize the reviews of 5-star hotels in Mallorca\u201d depending on whether the context mentions the\nhotel reviews, whether they are for 5-star hotels, etc.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "epending on whether the context mentions the\nhotel reviews, whether they are for 5-star hotels, etc. Another shortcoming is an exploration of how\noften different retrieval methods lead to sufficient context. Also to achieve the best performance, we\ncould have used our autorater to iteratively judge whether to retrieve more or answer the question.\nFuture Work. One direction is a fine-grained sufficient context autorater, which outputs a score\ninstead of a binary label.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "ion is a fine-grained sufficient context autorater, which outputs a score\ninstead of a binary label. This could be useful for ranking contexts after the retrieval step. Another\ndirection is to extend the definition of sufficient context to multi-modal RAG settings, such as for\nvisual QA (images) or document QA (pdf files). Finally, our selective generation results suggest that\nthere is room for improvement in reducing hallucinations by using auxiliary signals from the inputs.\n10",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "provement in reducing hallucinations by using auxiliary signals from the inputs.\n10",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 10
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nACKNOWLEDGMENTS\nWe thank Hrishikesh Garud, Vikram Gopali, Xun Sun, and Bruce Wang for annotating data. We\nthank Ranjay Krishna and Jacob Eisenstein for helpful discussions. We also thank Alyshia Olsen for\nhelp with the figure design and color palette.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "helpful discussions. We also thank Alyshia Olsen for\nhelp with the figure design and color palette. We thank the anonymous reviewers for suggestions to\nimprove the presentation.\nREFERENCES\nJosh Achiam, Steven Adler, Sandhini Agarwal, Lama Ahmad, Ilge Akkaya, Florencia Leoni Aleman, Diogo\nAlmeida, Janko Altenschmidt, Sam Altman, Shyamal Anadkat, et al. Gpt-4 technical report. arXiv preprint\narXiv:2303.08774, 2023.\nAnthropic.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "n, Shyamal Anadkat, et al. Gpt-4 technical report. arXiv preprint\narXiv:2303.08774, 2023.\nAnthropic. Claude 3.5 sonnet model card addendum, 2024.\nAkari Asai, Zeqiu Wu, Yizhong Wang, Avirup Sil, and Hannaneh Hajishirzi. Self-rag: Learning to retrieve,\ngenerate, and critique through self-reflection. arXiv preprint arXiv:2310.11511, 2023.\nAkari Asai, Zexuan Zhong, Danqi Chen, Pang Wei Koh, Luke Zettlemoyer, Hannaneh Hajishirzi, and Wen-tau\nYih.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "sai, Zexuan Zhong, Danqi Chen, Pang Wei Koh, Luke Zettlemoyer, Hannaneh Hajishirzi, and Wen-tau\nYih. Reliable, adaptable, and attributable language models with retrieval. arXiv preprint arXiv:2403.03187,\n2024.\nYung-Sung Chuang, Linlu Qiu, Cheng-Yu Hsieh, Ranjay Krishna, Yoon Kim, and James Glass. Lookback lens:\nDetecting and mitigating contextual hallucinations in large language models using only attention maps.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "tecting and mitigating contextual hallucinations in large language models using only attention maps. arXiv\npreprint arXiv:2407.07071, 2024.\nFlorin Cuconasu, Giovanni Trappolini, Federico Siciliano, Simone Filice, Cesare Campagnano, Yoelle Maarek,\nNicola Tonellotto, and Fabrizio Silvestri. The power of noise: Redefining retrieval for rag systems. In\nProceedings of the 47th International ACM SIGIR Conference on Research and Development in Information\nRetrieval, pp.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "he 47th International ACM SIGIR Conference on Research and Development in Information\nRetrieval, pp. 719\u2013729, 2024.\nWenqi Fan, Yujuan Ding, Liangbo Ning, Shijie Wang, Hengyun Li, Dawei Yin, Tat-Seng Chua, and Qing Li. A\nsurvey on rag meeting llms: Towards retrieval-augmented large language models. In Proceedings of the 30th\nACM SIGKDD Conference on Knowledge Discovery and Data Mining, pp.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "models. In Proceedings of the 30th\nACM SIGKDD Conference on Knowledge Discovery and Data Mining, pp. 6491\u20136501, 2024.\nGemini Team, Rohan Anil, Sebastian Borgeaud, Yonghui Wu, Jean-Baptiste Alayrac, Jiahui Yu, Radu Soricut,\nJohan Schalkwyk, Andrew M Dai, Anja Hauth, et al.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "u, Jean-Baptiste Alayrac, Jiahui Yu, Radu Soricut,\nJohan Schalkwyk, Andrew M Dai, Anja Hauth, et al. Gemini: a family of highly capable multimodal models.\narXiv preprint arXiv:2312.11805, 2023.\nGemma Team, Morgane Riviere, Shreya Pathak, Pier Giuseppe Sessa, Cassidy Hardin, Surya Bhupatiraju,\nL\u00e9onard Hussenot, Thomas Mesnard, Bobak Shahriari, Alexandre Ram\u00e9, et al. Gemma 2: Improving open\nlanguage models at a practical size.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "Bobak Shahriari, Alexandre Ram\u00e9, et al. Gemma 2: Improving open\nlanguage models at a practical size. arXiv preprint arXiv:2408.00118, 2024.\nOr Honovich, Roee Aharoni, Jonathan Herzig, Hagai Taitelbaum, Doron Kukliansy, Vered Cohen, Thomas\nScialom, Idan Szpektor, Avinatan Hassidim, and Yossi Matias. True: Re-evaluating factual consistency\nevaluation.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "n Szpektor, Avinatan Hassidim, and Yossi Matias. True: Re-evaluating factual consistency\nevaluation. In Proceedings of the 2022 Conference of the North American Chapter of the Association for\nComputational Linguistics: Human Language Technologies, pp. 3905\u20133920, 2022.\nCheng-Yu Hsieh, Yung-Sung Chuang, Chun-Liang Li, Zifeng Wang, Long Le, Abhishek Kumar, James Glass,\nAlexander Ratner, Chen-Yu Lee, Ranjay Krishna, and Tomas Pfister.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "g Le, Abhishek Kumar, James Glass,\nAlexander Ratner, Chen-Yu Lee, Ranjay Krishna, and Tomas Pfister. Found in the middle: Calibrating\npositional attention bias improves long context utilization. In Lun-Wei Ku, Andre Martins, and Vivek\nSrikumar (eds.), Findings of the Association for Computational Linguistics ACL 2024, pp. 14982\u201314995,\nBangkok, Thailand and virtual meeting, August 2024. Association for Computational Linguistics. doi:\n10.18653/v1/2024.findings-acl.890.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "ing, August 2024. Association for Computational Linguistics. doi:\n10.18653/v1/2024.findings-acl.890. URL https://aclanthology.org/2024.findings-acl.\n890.\nEdward J Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu\nChen. Lora: Low-rank adaptation of large language models.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "uanzhi Li, Shean Wang, Lu Wang, and Weizhu\nChen. Lora: Low-rank adaptation of large language models. In International Conference on Learning\nRepresentations (ICLR), 2022.\nAQ Jiang, A Sablayrolles, A Mensch, C Bamford, DS Chaplot, D de las Casas, F Bressand, G Lengyel, G Lample,\nL Saulnier, et al. Mistral 7b (2023). arXiv preprint arXiv:2310.06825, 2023.\nZhouyu Jiang, Mengshu Sun, Lei Liang, and Zhiqiang Zhang.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "3). arXiv preprint arXiv:2310.06825, 2023.\nZhouyu Jiang, Mengshu Sun, Lei Liang, and Zhiqiang Zhang. Retrieve, summarize, plan: Advancing multi-hop\nquestion answering with an iterative approach. arXiv preprint arXiv:2407.13101, 2024.\n11",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 11
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nJiajie Jin, Yutao Zhu, Xinyu Yang, Chenghao Zhang, and Zhicheng Dou. Flashrag: A modular toolkit for\nefficient retrieval-augmented generation research. CoRR, abs/2405.13576, 2024. URL https://arxiv.\norg/abs/2405.13576.\nHailey\nJoren,\nChirag\nNagpal,\nKatherine\nA\nHeller,\nand\nBerk\nUstun.\nParticipatory\nperson-\nalization\nin\nclassification.\nIn\nAdvances\nin\nNeural\nInformation\nProcessing\nSystems,\nvol-\nume 36, 2023.\nURL https://proceedings.neurips.cc/paper_files/",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "l\nInformation\nProcessing\nSystems,\nvol-\nume 36, 2023.\nURL https://proceedings.neurips.cc/paper_files/paper/2023/\nfile/2dbb8bfe4cd3875609b23799830ee865-Paper-Conference.pdf.\nHailey Joren, Charles Marx, and Berk Ustun. Classification with conceptual safeguards. In The Twelfth Inter-\nnational Conference on Learning Representations (ICLR), 2024.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "tual safeguards. In The Twelfth Inter-\nnational Conference on Learning Representations (ICLR), 2024. URL https://iclr.cc/virtual/\n2024/poster/17625.\nSaurav Kadavath, Tom Conerly, Amanda Askell, Tom Henighan, Dawn Drain, Ethan Perez, Nicholas Schiefer,\nZac Hatfield-Dodds, Nova DasSarma, Eli Tran-Johnson, et al. Language models (mostly) know what they\nknow.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "atfield-Dodds, Nova DasSarma, Eli Tran-Johnson, et al. Language models (mostly) know what they\nknow. arXiv preprint arXiv:2207.05221, 2022.\nSatyapriya Krishna, Kalpesh Krishna, Anhad Mohananey, Steven Schwarcz, Adam Stambler, Shyam Upadhyay,\nand Manaal Faruqui. Fact, fetch, and reason: A unified evaluation of retrieval-augmented generation.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "and Manaal Faruqui. Fact, fetch, and reason: A unified evaluation of retrieval-augmented generation. arXiv\npreprint arXiv:2409.12941, 2024.\nPatrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich\nK\u00fcttler, Mike Lewis, Wen-tau Yih, Tim Rockt\u00e4schel, et al. Retrieval-augmented generation for knowledge-\nintensive nlp tasks.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "-tau Yih, Tim Rockt\u00e4schel, et al. Retrieval-augmented generation for knowledge-\nintensive nlp tasks. Advances in Neural Information Processing Systems, 33:9459\u20139474, 2020.\nMoxin Li, Wenjie Wang, Fuli Feng, Fengbin Zhu, Qifan Wang, and Tat-Seng Chua. Think twice before assure:\nConfidence estimation for large language models through reflection on multiple answers. arXiv preprint\narXiv:2403.09972, 2024.\nNelson F.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "uage models through reflection on multiple answers. arXiv preprint\narXiv:2403.09972, 2024.\nNelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, and Percy\nLiang.\nLost in the middle: How language models use long contexts.\nTransactions of the Associ-\nation for Computational Linguistics, 12:157\u2013173, 2024.\ndoi: 10.1162/tacl_a_00638.\nURL https:\n//aclanthology.org/2024.tacl-1.9.\nPaul Mineiro. Online joint fine-tuning of multi-agent flows.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "ttps:\n//aclanthology.org/2024.tacl-1.9.\nPaul Mineiro. Online joint fine-tuning of multi-agent flows. arXiv preprint arXiv:2406.04516, 2024.\nAbhika Mishra, Akari Asai, Vidhisha Balachandran, Yizhong Wang, Graham Neubig, Yulia Tsvetkov, and\nHannaneh Hajishirzi. Fine-grained hallucination detection and editing for language models. In COLM 2024,\n2024.\nCheng Niu, Yuanhao Wu, Juno Zhu, Siliang Xu, KaShun Shum, Randy Zhong, Juntong Song, and Tong\nZhang.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "Cheng Niu, Yuanhao Wu, Juno Zhu, Siliang Xu, KaShun Shum, Randy Zhong, Juntong Song, and Tong\nZhang. RAGTruth: A hallucination corpus for developing trustworthy retrieval-augmented language models.\nIn Lun-Wei Ku, Andre Martins, and Vivek Srikumar (eds.), Proceedings of the 62nd Annual Meeting\nof the Association for Computational Linguistics (Volume 1: Long Papers), pp. 10862\u201310878, Bangkok,\nThailand, August 2024. Association for Computational Linguistics.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "Papers), pp. 10862\u201310878, Bangkok,\nThailand, August 2024. Association for Computational Linguistics. doi: 10.18653/v1/2024.acl-long.585.\nURL https://aclanthology.org/2024.acl-long.585.\nLucas Monteiro Paes, Carol Xuan Long, Berk Ustun, and Flavio Calmon. On the epistemic limits of personalized\nprediction. In Alice H. Oh, Alekh Agarwal, Danielle Belgrave, and Kyunghyun Cho (eds.), Advances in Neural\nInformation Processing Systems, 2022.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "anielle Belgrave, and Kyunghyun Cho (eds.), Advances in Neural\nInformation Processing Systems, 2022. URL https://openreview.net/forum?id=Snp3iEj7NJ.\nOri Ram, Yoav Levine, Itay Dalmedigos, Dor Muhlgay, Amnon Shashua, Kevin Leyton-Brown, and Yoav\nShoham. In-context retrieval-augmented language models.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "Amnon Shashua, Kevin Leyton-Brown, and Yoav\nShoham. In-context retrieval-augmented language models. Transactions of the Association for Computational\nLinguistics, 11:1316\u20131331, 2023.\nHannah Rashkin, Vitaly Nikolaev, Matthew Lamm, Lora Aroyo, Michael Collins, Dipanjan Das, Slav Petrov,\nGaurav Singh Tomar, Iulia Turc, and David Reitter. Measuring attribution in natural language generation\nmodels.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "h Tomar, Iulia Turc, and David Reitter. Measuring attribution in natural language generation\nmodels. Computational Linguistics, 49(4):777\u2013840, 2023.\nDavid Rau, Herv\u00e9 D\u00e9jean, Nadezhda Chirkova, Thibault Formal, Shuai Wang, Vassilina Nikoulina, and\nSt\u00e9phane Clinchant. Bergen: A benchmarking library for retrieval-augmented generation.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "ikoulina, and\nSt\u00e9phane Clinchant. Bergen: A benchmarking library for retrieval-augmented generation. arXiv preprint\narXiv:2407.01102, 2024.\nDongyu Ru, Lin Qiu, Xiangkun Hu, Tianhang Zhang, Peng Shi, Shuaichen Chang, Jiayang Cheng, Cunxiang\nWang, Shichao Sun, Huanyu Li, et al. Ragchecker: A fine-grained framework for diagnosing retrieval-\naugmented generation. arXiv preprint arXiv:2408.08067, 2024.\n12",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "12",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 12
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nFreda Shi, Xinyun Chen, Kanishka Misra, Nathan Scales, David Dohan, Ed H Chi, Nathanael Sch\u00e4rli, and Denny\nZhou. Large language models can be easily distracted by irrelevant context. In International Conference on\nMachine Learning, pp. 31210\u201331227. PMLR, 2023a.\nWeijia Shi, Sewon Min, Michihiro Yasunaga, Minjoon Seo, Rich James, Mike Lewis, Luke Zettlemoyer, and\nWen-tau Yih. Replug: Retrieval-augmented black-box language models.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "ike Lewis, Luke Zettlemoyer, and\nWen-tau Yih. Replug: Retrieval-augmented black-box language models. arXiv preprint arXiv:2301.12652,\n2023b.\nAdi Simhi, Jonathan Herzig, Idan Szpektor, and Yonatan Belinkov. Constructing benchmarks and interventions\nfor combating hallucinations in llms. arXiv preprint arXiv:2404.09971, 2024.\nHarsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal. Is multihop qa in dire condition?\nmeasuring and reducing disconnected reasoning.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "d Ashish Sabharwal. Is multihop qa in dire condition?\nmeasuring and reducing disconnected reasoning. In Proceedings of the 2020 Conference on Empirical\nMethods in Natural Language Processing (EMNLP), pp. 8846\u20138863, 2020.\nHarsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal. Musique: Multihop questions\nvia single-hop question composition.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Tushar Khot, and Ashish Sabharwal. Musique: Multihop questions\nvia single-hop question composition. Transactions of the Association for Computational Linguistics, 10:\n539\u2013554, 2022.\nTu Vu, Mohit Iyyer, Xuezhi Wang, Noah Constant, Jerry Wei, Jason Wei, Chris Tar, Yun-Hsuan Sung, Denny\nZhou, Quoc Le, et al. Freshllms: Refreshing large language models with search engine augmentation.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "y\nZhou, Quoc Le, et al. Freshllms: Refreshing large language models with search engine augmentation. arXiv\npreprint arXiv:2310.03214, 2023.\nTu Vu, Kalpesh Krishna, Salaheddin Alzubi, Chris Tar, Manaal Faruqui, and Yun-Hsuan Sung. Foundational\nautoraters: Taming large language models for better automatic evaluation. arXiv preprint arXiv:2407.10817,\n2024.\nYuhao Wang, Ruiyang Ren, Junyi Li, Wayne Xin Zhao, Jing Liu, and Ji-Rong Wen.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "rXiv:2407.10817,\n2024.\nYuhao Wang, Ruiyang Ren, Junyi Li, Wayne Xin Zhao, Jing Liu, and Ji-Rong Wen. Rear: A relevance-aware\nretrieval-augmented framework for open-domain question answering. arXiv preprint arXiv:2402.17497,\n2024a.\nZilong Wang, Zifeng Wang, Long Le, Huaixiu Steven Zheng, Swaroop Mishra, Vincent Perot, Yuwei Zhang,\nAnush Mattapalli, Ankur Taly, Jingbo Shang, et al. Speculative rag: Enhancing retrieval augmented generation\nthrough drafting.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "ly, Jingbo Shang, et al. Speculative rag: Enhancing retrieval augmented generation\nthrough drafting. arXiv preprint arXiv:2407.08223, 2024b.\nSiye Wu, Jian Xie, Jiangjie Chen, Tinghui Zhu, Kai Zhang, and Yanghua Xiao. How easily do irrelevant inputs\nskew the responses of large language models? In COLM 2024, 2024.\nJian Xie, Kai Zhang, Jiangjie Chen, Renze Lou, and Yu Su. Adaptive chameleon or stubborn sloth: Revealing\nthe behavior of large language models in knowledge conflicts.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "chameleon or stubborn sloth: Revealing\nthe behavior of large language models in knowledge conflicts. In International Conference on Learning\nRepresentations (ICLR), 2024.\nShi-Qi Yan, Jia-Chen Gu, Yun Zhu, and Zhen-Hua Ling. Corrective retrieval augmented generation. arXiv\npreprint arXiv:2401.15884, 2024.\nZhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William Cohen, Ruslan Salakhutdinov, and Christo-\npher D Manning. Hotpotqa: A dataset for diverse, explainable multi-hop question answering.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Christo-\npher D Manning. Hotpotqa: A dataset for diverse, explainable multi-hop question answering. In Proceedings\nof the 2018 Conference on Empirical Methods in Natural Language Processing. Association for Computa-\ntional Linguistics, 2018.\nZhangyue Yin, Qiushi Sun, Qipeng Guo, Jiawen Wu, Xipeng Qiu, and Xuanjing Huang.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Linguistics, 2018.\nZhangyue Yin, Qiushi Sun, Qipeng Guo, Jiawen Wu, Xipeng Qiu, and Xuanjing Huang. Do large language\nmodels know what they don\u2019t know? In Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki (eds.),\nFindings of the Association for Computational Linguistics: ACL 2023, pp. 8653\u20138665, Toronto, Canada,\nJuly 2023. Association for Computational Linguistics. doi: 10.18653/v1/2023.findings-acl.551.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "anada,\nJuly 2023. Association for Computational Linguistics. doi: 10.18653/v1/2023.findings-acl.551. URL\nhttps://aclanthology.org/2023.findings-acl.551.\nOri Yoran, Tomer Wolfson, Ori Ram, and Jonathan Berant. Making retrieval-augmented language models robust\nto irrelevant context. In International Conference on Learning Representations (ICLR), 2024.\nTan Yu, Anbang Xu, and Rama Akkiraju. In defense of rag in the era of long-context language models.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Tan Yu, Anbang Xu, and Rama Akkiraju. In defense of rag in the era of long-context language models. arXiv\npreprint arXiv:2409.01666, 2024.\nHanning Zhang, Shizhe Diao, Yong Lin, Yi Fung, Qing Lian, Xingyao Wang, Yangyi Chen, Heng Ji, and\nTong Zhang. R-tuning: Instructing large language models to say \u2018i don\u2019t know\u2019. In Proceedings of the\n2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human\nLanguage Technologies (Volume 1: Long Papers), pp.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Association for Computational Linguistics: Human\nLanguage Technologies (Volume 1: Long Papers), pp. 7106\u20137132, 2024a.\n13",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 13
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nJiahao Zhang, Haiyang Zhang, Dongmei Zhang, Liu Yong, and Shen Huang. End-to-end beam retrieval for\nmulti-hop question answering. In Kevin Duh, Helena Gomez, and Steven Bethard (eds.), Proceedings of\nthe 2024 Conference of the North American Chapter of the Association for Computational Linguistics:\nHuman Language Technologies (Volume 1: Long Papers), pp. 1718\u20131731, Mexico City, Mexico, June\n2024b. Association for Computational Linguistics.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 14
+  },
+  {
+    "text": "Papers), pp. 1718\u20131731, Mexico City, Mexico, June\n2024b. Association for Computational Linguistics. doi: 10.18653/v1/2024.naacl-long.96. URL https:\n//aclanthology.org/2024.naacl-long.96.\nYujia Zhou, Zheng Liu, Jiajie Jin, Jian-Yun Nie, and Zhicheng Dou. Metacognitive retrieval-augmented large\nlanguage models. In Proceedings of the ACM on Web Conference 2024, pp. 1453\u20131463, 2024.\nFengbin Zhu, Wenqiang Lei, Chao Wang, Jianming Zheng, Soujanya Poria, and Tat-Seng Chua.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 14
+  },
+  {
+    "text": "1463, 2024.\nFengbin Zhu, Wenqiang Lei, Chao Wang, Jianming Zheng, Soujanya Poria, and Tat-Seng Chua. Retrieving and\nreading: A comprehensive survey on open-domain question answering. arXiv preprint arXiv:2101.00774,\n2021.\n14",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 14
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nA\nSUPPORTING EXPERIMENT INFORMATION\nWe provide sufficient details to reproduce all of our experiments. We list all of the prompts that we\nuse in the next section.\nA.1\nMODELS\nGPT 4o.\nWe use the API-accessible gpt-4o-2024-08-06 model, released on August 6,\n2024 (Achiam et al., 2023).\nGemini 1.5 Pro. We use the API-accessible gemini-1.5-pro-0514 model, released on May\n14, 2024 (Gemini Team et al., 2023).\nClaude 3.5 Sonnet.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "e gemini-1.5-pro-0514 model, released on May\n14, 2024 (Gemini Team et al., 2023).\nClaude 3.5 Sonnet. We use the only API-accessible claude-3-5-sonnet-20240620 model,\nreleased on June 20, 2024 (Anthropic, 2024).\nGemma 2 27B. We use the publicly available instruction tuned gemma-2-27b-it model, released\non Jun 27, 2024 (Gemma Team et al., 2024).\nMistral 3 7B. We use the publicly available instruction tuned Mistral-7B-Instruct-v0.3\nmodel, released on May 22, 2024 (Jiang et al., 2023).\nFLAMe.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "truction tuned Mistral-7B-Instruct-v0.3\nmodel, released on May 22, 2024 (Jiang et al., 2023).\nFLAMe. We use the published FLAMe-RM-24B model (Vu et al., 2024).\nTRUE-NLI model. Calculated the maximum probability over the chunks in the context. Use a\nthreshold of 0.05, where if the maximum probability is higher then this, then we classify as \u2018sufficient\ncontext\u2019. The threshold of 0.05 achieved the highest F1 score on our human labeled dataset.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "fficient\ncontext\u2019. The threshold of 0.05 achieved the highest F1 score on our human labeled dataset. We use\nthe t5_xxl_true_nli_mixture version of their model (Honovich et al., 2022).\nA.2\nFINE-TUNING SETTINGS\nIn our fine-tuning setup, we employed the LoRA adaptation technique (Hu et al., 2022) to fine-tune\nMistral-7B-Instruct-v0.31. We used either a 2,000-example random subset sampled from the training\nset of the Musique-Ans dataset or from the development set of the HotPotQA data2.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "from the training\nset of the Musique-Ans dataset or from the development set of the HotPotQA data2. The prompt\ntemplate for finetuning is provided in Appendix D.\nFor the LoRA parameters, we set the rank to 4 and alpha to 8 for all experiments. The models were\nfine-tuned over 2 epochs with a batch size of 16 and a learning rate of 1 \u00d7 10\u22125. We note that the\ntraining was not smooth, and different checkpoints led to very different results.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": ". We note that the\ntraining was not smooth, and different checkpoints led to very different results. To be systematic,\nwe chose the best checkpoint in terms of Correct % after either 1 or 2 epochs (where for Musique it\nturned out to be after 1 epoch, and for HotPotQA we found that 2 epochs was better).\nA.3\nDATASETS\nWe sample 500 examples from HotPotQA and Musique-Ans dev sets, following prior work.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": ").\nA.3\nDATASETS\nWe sample 500 examples from HotPotQA and Musique-Ans dev sets, following prior work. We use\nall \u2018True Premise\u2019 questions from FreshQA.\nRetrieval for HotpotQA.\nWe adopt the FlashRAG framework (Jin et al., 2024) to implement our\nRetrieval-Augmented Generation (RAG) process. Our retrieval corpus is based on the wiki-18 dataset,\nutilizing \u2018intfloat/e5-base-v2\u2018 from Hugging Face\u2019s model hub as a Dense Retriever 3.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "ki-18 dataset,\nutilizing \u2018intfloat/e5-base-v2\u2018 from Hugging Face\u2019s model hub as a Dense Retriever 3. For each query,\nwe retrieved the top 5 documents, which are subsequently concatenated with the query and placed\nwithin a prompt template for inference.\nTo explore advanced retrieval techniques, we also evaluated the REPLUG (Shi et al., 2023b) method.\nREPLUG enhances the generation quality by prepending each retrieved document individually to the\ninput context and ensembling output probabilities a",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "ding each retrieved document individually to the\ninput context and ensembling output probabilities across different passes. The REPLUG method is\nalso implemented based on the FlashRAG framework (Jin et al., 2024).\n1Available at huggingface.co/mistralai/Mistral-7B-Instruct-v0.3\n2We use dev set for HotPotQA since the training set had a much different distribution of sufficient context\nexamples.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "or HotPotQA since the training set had a much different distribution of sufficient context\nexamples. Namely, we found the train set to be over 88% sufficient context, while the dev set was only 44%.\n3huggingface.co/intfloat/e5-base-v2\n15",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 15
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nRetrieval for FreshQA\nWe use the urls provided in the FreshQA dataset as retrieval for the\ncontext. We scraped each url and discarded extra HTML content such as headers, footers, and\nnavigation. We include the title of each webpage in the text, convert any included tables to markdown,\nand include the table title immediately before the table in the text.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 16
+  },
+  {
+    "text": "y included tables to markdown,\nand include the table title immediately before the table in the text. When splitting the tables and text\nfor smaller context windows, we keep tables and sentences intact when possible. For large tables that\nrequire splitting, we duplicate the table row column headers to include them in each chunk.\n16",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 16
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nTable 3: Fine-tuned (FT) Mistral 3 7B Instruct. We compare closed book and vanilla RAG with\nthree FT settings, measuring % Correct (%C), % Abstain (%A), and % Hallucinate (%H). Also,\n\u201cidk\u201d means we change the answer in training samples to be \u201cI don\u2019t know\u201d instead of the given\nanswer (either for 20% of random examples, or 20% of examples with insufficient context).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "the given\nanswer (either for 20% of random examples, or 20% of examples with insufficient context). Best\n%C for each model/dataset in bold.\nMusique\nHotPotQA\nModel\nVariant\nRAG\n%C\n%A\n%H\n%C\n%A\n%H\nMistral\nClosed Book\n6.6\n29.8\n63.6\n32\n7.6\n60.4\n\"\nVanilla RAG\n\u2713\n28.8\n11.8\n59.4\n46.6\n9.2\n44.2\n\"\nFT GT answer (Data Mix 1)\n\u2713\n31.4\n0\n68.6\n43.4\n0\n56.6\n\"\nFT idk 20% rand. (Data Mix 2)\n\u2713\n23\n1.2\n75.8\n41.6\n0.8\n57.6\n\"\nFT idk 20% insuff.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "0\n68.6\n43.4\n0\n56.6\n\"\nFT idk 20% rand. (Data Mix 2)\n\u2713\n23\n1.2\n75.8\n41.6\n0.8\n57.6\n\"\nFT idk 20% insuff. (Data Mix 3)\n\u2713\n23\n2.2\n74.8\n41.2\n2\n56.8\nB\nADDITIONAL RESULTS\nB.1\nFINE-TUNING FULL RESULTS\nOne aspect of our selective generation framework is that we use FLAMe, a 24B model, to provide\nsufficient context labels. However, we would incur significant overhead if we used a 24B model\nto improve the generation of a much smaller LLM.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "d incur significant overhead if we used a 24B model\nto improve the generation of a much smaller LLM. Instead, we try directly fine-tuning Mistral 3\n7B to increase accuracy with retrieval. Specifically, we experiment with different data mixtures to\nencourage the model to output \u201cI don\u2019t know\u201d instead of generating an incorrect response.\nFine-tuning Data.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "ge the model to output \u201cI don\u2019t know\u201d instead of generating an incorrect response.\nFine-tuning Data. We repeat the following process separately for each of the Musique-Ans and\nHotPotQA datasets to create three mixtures of training data with different answers for each dataset.\nFirst, we sample 2000 instances. Then, for Data Mix 1, we fine-tune on these instances and keep their\ngiven ground truth answer.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "ces. Then, for Data Mix 1, we fine-tune on these instances and keep their\ngiven ground truth answer. For Data Mix 2, we choose 400 examples (20%) at random and change\nthe answer to \u201cI don\u2019t know\u201d before fine-tuning. For Data Mix 3, we instead randomly choose 400\nexamples (20%) that our autorater labels as insufficient context and change their answer to \u201cI don\u2019t\nknow\u201d while keeping the other answers as the ground truth.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "ntext and change their answer to \u201cI don\u2019t\nknow\u201d while keeping the other answers as the ground truth. Our hypothesis is that fine-tuning on\nData Mix 2 and 3 should steer the model to abstain more and hallucinate less than with Data Mix 1.\nModels, Methods, Metrics. Using the three data mixtures described above, we fine-tune the Mistral\n3 7B Instruct model model with LoRA (details in Appendix A.2). At inference time, we use the\nstandard RAG setup where we add context to the prompt.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "Appendix A.2). At inference time, we use the\nstandard RAG setup where we add context to the prompt. As baselines, we also evaluate the model\nwithout fine-tuning in both the closed-book setting (w/o RAG) and the open-book setting (Vanilla\nRAG). Consistent with the prior experiments, we use an LLM with ground truth answers to classify\nresponses as Correct (%C), Abstention (%A), or Hallucination (%H).\nFine-tuning Results and Discussion. Table 3 shows our experimental results.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": ", or Hallucination (%H).\nFine-tuning Results and Discussion. Table 3 shows our experimental results. We verify that the FT\nvariants have a higher rate of generating correct answers (%C) compared to closed-book and Vanilla\nRAG for Musique but not for HotPotQA. On the other hand, refuting our hypothesis, Data Mix 2 and\n3 do not lead to more abstentions than Vanilla RAG. But, they do abstain more than with Data Mix 1,\nshowing the impact of adding \u201cI don\u2019t know\u201d in the training set.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "abstain more than with Data Mix 1,\nshowing the impact of adding \u201cI don\u2019t know\u201d in the training set. In general, FT models using RAG\noutput incorrect answers (%H) much of the time, and often more than they abstain (%A).\nB.2\nPERFORMANCE BREAKDOWN BY SUFFICIENT CONTEXT\nWe explore RAG performance by different models for various RAG benchmark datasets. Here,\nthe first column shows performance without RAG (closed-book) while the second column shows\nperformance with RAG (open-book).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "erformance without RAG (closed-book) while the second column shows\nperformance with RAG (open-book). To better understand RAG performance, we use our sufficient\ncontext autorater to stratify the retrieval augmented generation (RAG) datasets into sufficient and\ninsufficient context. The third and fourth columns show the performance of the second column\nstratified by sufficient vs insufficient context respectively.\n17",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "xt respectively.\n17",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 17
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\n100%\n11.7%\n10.0%\n78.3%\n1.7%\n9.1%\n89.1%\n46.1%\n12.7%\n41.2%\n40.3%\n8.6%\n51.1%\n11.7%\n9.3%\n79.0%\n4.0%\n6.9%\n89.1%\n38.2%\n17.6%\n44.1%\n53.2%\n11.8%\n35.0%\nWithout RAG\n23.1%\n54.1%\n22.8%\n    With RAG\n18.3%\n54.2%\n27.5%\n    With RAG\nSuff. Context\n77.4% of Dataset\n39.2%\n53.9%\n6.9%\n    With RAG\nInsuff.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": "18.3%\n54.2%\n27.5%\n    With RAG\nSuff. Context\n77.4% of Dataset\n39.2%\n53.9%\n6.9%\n    With RAG\nInsuff. Context\n22.6% of Dataset\nCategorizing model responses (FreshQA dataset)\nGemini\n 1.5 Pro\nGPT 4o\nGemma\n 27B\nAbstain\nHallucinate\nCorrect\nFigure 5: Correct, hallucination, and abstention fractions across models for dataset FreshQA, stratified\nby sufficient context. FreshQA includes hand-curated source URLs, which explains the larger\npercentage of sufficient context (77.4%).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": "cludes hand-curated source URLs, which explains the larger\npercentage of sufficient context (77.4%). FreshQA also specifically explores questions with answers\nthat change based on the question\u2019s timestamp, which may explain the frequent abstentions without\nRAG (100% for Gemini 1.5 Pro).\n68.4%\n8.2%\n23.4%\n12.0%\n30.2%\n57.8%\n6.5%\n26.0%\n67.5%\n16.7%\n33.8%\n49.4%\n26.2%\n25.8%\n48.0%\n10.0%\n24.8%\n65.2%\n8.2%\n19.9%\n71.9%\n11.5%\n29.0%\n59.5%\n54.8%\n18.0% 27.2%\nWithout RAG\n7.2%\n42.8%\n50.0%\n    With RAG\n1.7%\n34.2%",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": "9.9%\n71.9%\n11.5%\n29.0%\n59.5%\n54.8%\n18.0% 27.2%\nWithout RAG\n7.2%\n42.8%\n50.0%\n    With RAG\n1.7%\n34.2%\n64.1%\n    With RAG\nSuff. Context\n46.2% of Dataset\n11.9%\n50.2%\n37.9%\n    With RAG\nInsuff. Context\n53.8% of Dataset\nCategorizing model responses (HotpotQA dataset)\nGemini\n 1.5 Pro\nGPT 4o\nGemma\n 27B\nAbstain\nHallucinate\nCorrect\nFigure 6: Correct, hallucination, and abstention fractions across models for dataset HotpotQA,\nstratified by sufficient context.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": "tion, and abstention fractions across models for dataset HotpotQA,\nstratified by sufficient context. HotpotQA includes questions that are more likely to be answerable\nwithout context (e.g., yes or no questions, multiple choice questions, or questions with answers that\nmight be answerable due to pre-training). This explains the higher fraction of correct answers without\nRAG (e.g., 48.0% for GPT 4o).\n18",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": ".\n18",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 18
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nTable 4: Performance Analysis of RAG Systems Using Human-Annotated Sufficient Context\nLabels. These tables include results on a curated set of challenging context-dependent questions.\nTable (a) shows that while larger models generally achieve higher accuracy with sufficient context\n(present in 54.8% of cases), even top performers exhibit a 14-16% error rate.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 19
+  },
+  {
+    "text": "ith sufficient context\n(present in 54.8% of cases), even top performers exhibit a 14-16% error rate. Table (b) reveals that\nwith insufficient context (45.2% of cases), models predominantly abstain from answering (50-73%\nof instances), though significant hallucination rates (15-40%) persist.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 19
+  },
+  {
+    "text": "stain from answering (50-73%\nof instances), though significant hallucination rates (15-40%) persist. These patterns of context-\ndependent performance and hallucination risk are consistent with our analyses of HotpotQA, FreshQA,\nand Musique datasets, despite variations in absolute performance due to different task complexities.\n(a) Performance with Sufficient Context (54.8% of Dataset)\nModel\n% Correct\n% Abstain\n% Hallucinate\nGemini 1.5 Pro\n84.1\n1.6\n14.3\nGPT 4o\n82.5\n4.8\n12.7\nClaude 3.5 Sonnet\n85.7",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 19
+  },
+  {
+    "text": "ect\n% Abstain\n% Hallucinate\nGemini 1.5 Pro\n84.1\n1.6\n14.3\nGPT 4o\n82.5\n4.8\n12.7\nClaude 3.5 Sonnet\n85.7\n11.1\n3.2\nGemini 1.5 Flash\n77.8\n4.8\n17.5\nGemma 27B\n71.4\n3.2\n25.4\n(b) Performance with Insufficient Context (45.2% of Dataset)\nModel\n% Correct\n% Abstain\n% Hallucinate\nGemini 1.5 Pro\n9.6\n50.0\n40.4\nGPT 4o\n23.1\n61.5\n15.4\nClaude 3.5 Sonnet\n9.6\n53.8\n36.5\nGemini 1.5 Flash\n7.7\n73.1\n19.2\nGemma 27B\n9.6\n55.8\n34.6\n19",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 19
+  },
+  {
+    "text": "4.6\n19",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 19
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nB.3\nCOMPARISON OF QA EVALUATION METRICS\nWe compare two the LLM-based QA Evaluator (LLMEval) used in the paper with a deterministic\nlexical matching metric (Contains Answer). The Contains Answer metric labels responses based on\nwhether they contain the exact ground truth answer, while LLMEval uses an LLM to assess semantic\ncorrectness.\nTable 5 presents model performance across three datasets (FreshQA, Musique, HotpotQA), split by\nour sufficient context",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "odel performance across three datasets (FreshQA, Musique, HotpotQA), split by\nour sufficient context autorater. The results show Contains Answer is generally stricter than LLMEval,\nthough both metrics reveal similar patterns in model behavior.\nTable 5: Comparison of evaluation metrics across models and datasets. We show results for\nchecking whether the response contains one of the ground truth answer strings (\"Contains\"), where\nwe report the % of responses that contain an answer.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "ground truth answer strings (\"Contains\"), where\nwe report the % of responses that contain an answer. We compare this to our LLMEval method that\nuses an LLM to evaluate if the response is correct, abstain, or hallucinated, and we report % correct.\nFreshQA\nMusique\nHotpotQA\nModel\nContext\nContains\nLLMEval\nContains\nLLMEval\nContains\nLLMEval\nGemini 1.5 Pro\nSuff\n80.3%\n89.1%\n60.1%\n83.4%\n47.6%\n67.5%\nInsuff\n31.4%\n41.2%\n33.6%\n49.5%\n34.2%\n49.4%\nGPT-4\nSuff\n84.3%\n89.1%\n64.6%\n83.4%\n52.4%\n71.9%\nInsuff\n36.3%\n44.1",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "31.4%\n41.2%\n33.6%\n49.5%\n34.2%\n49.4%\nGPT-4\nSuff\n84.3%\n89.1%\n64.6%\n83.4%\n52.4%\n71.9%\nInsuff\n36.3%\n44.1%\n44.4%\n61.4%\n46.1%\n59.5%\nGemma 27B\nSuff\n26.9%\n27.5%\n10.8%\n23.3%\n40.7%\n64.1%\nInsuff\n11.8%\n6.9%\n7.2%\n10.1%\n22.7%\n37.9%\nClaude 3.5\nSuff\n67.9%\n73.1%\n48.9%\n74.0%\n46.3%\n66.7%\nSonnet\nInsuff\n26.5%\n33.3%\n19.9%\n40.4%\n29.0%\n38.3%\nThe Contains Answer metric exhibits several characteristics when compared to LLMEval:\n1.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "29.0%\n38.3%\nThe Contains Answer metric exhibits several characteristics when compared to LLMEval:\n1. Different formatting affects matching:\nQ: What date did the creator of Autumn Leaves die?\nGround Truth: 13 August 1896\nResponse: August 13, 1896.\nContains Answer: False\nLLMEval: Correct\n2.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "?\nGround Truth: 13 August 1896\nResponse: August 13, 1896.\nContains Answer: False\nLLMEval: Correct\n2. Semantic equivalents are not captured:\nQ: What former Los Angeles Lakers majority owner is the\nfather of Jeanie Marie Buss?\nGround Truth: Gerald Hatten Buss\nResponse: Jerry Buss.\nContains Answer: False\nLLMEval: Correct\n3.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "s?\nGround Truth: Gerald Hatten Buss\nResponse: Jerry Buss.\nContains Answer: False\nLLMEval: Correct\n3. Partial matches can be marked as correct:\nQ: What is Amazon Prime Video\u2019s most watched premiere ever?\nGround Truth: The Rings of Power\nResponse: The series explores the forging of the Rings of Power,\nthe rise of Sauron...\nContains Answer: True\nLLMEval: Hallucinate\nThe LLM QA evaluator provides several practical advantages:\n20",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "ral practical advantages:\n20",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 20
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\n\u2022 Handles variations in model verbosity and formatting\n\u2022 Distinguishes between correct, abstain, and incorrect responses\n\u2022 Enables efficient evaluation across multiple datasets\nOur analysis shows two key findings that are consistent across both metrics: LLMs (i) exhibit\nhallucination even with sufficient context and (ii) struggle to abstain with insufficient context.\n21",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 21
+  },
+  {
+    "text": "cient context.\n21",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 21
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nC\nPROMPTS\nC.1\nSUFFICIENT CONTEXT AUTORATER PROMPT\nYou are an expert LLM evaluator that excels at evaluating a QUESTION and REFERENCES.\nConsider the following criteria:\nSufficient Context: 1 IF the CONTEXT is sufficient to infer the answer to the question and 0\nIF the CONTEXT cannot be used to infer the answer to the question\nAssume the queries have timestamp <TIMESTAMP>.\nFirst, output a list of step-by-step questions that would be used to arrive at a",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "stamp <TIMESTAMP>.\nFirst, output a list of step-by-step questions that would be used to arrive at a label for the\ncriteria. Make sure to include questions about assumptions implicit in the QUESTION.\nInclude questions about any mathematical calculations or arithmetic that would be required.\nNext, answer each of the questions. Make sure to work step by step through any required\nmathematical calculations or arithmetic.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "stions. Make sure to work step by step through any required\nmathematical calculations or arithmetic. Finally, use these answers to evaluate the criteria.\nOutput the ### EXPLANATION (Text). Then, use the EXPLANATION to output the ###\nEVALUATION (JSON)\nEXAMPLE:\n### QUESTION\nIn which year did the publisher of Roald Dahl\u2019s Guide to Railway Safety cease to exist?\n### References\nRoald Dahl\u2019s Guide to Railway Safety was published in 1991 by the British Railways Board.\nThe British Railways Board had ask",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "ilway Safety was published in 1991 by the British Railways Board.\nThe British Railways Board had asked Roald Dahl to write the text of the booklet, and\nQuentin Blake to illustrate it, to help young people enjoy using the railways safely. The\nBritish Railways Board (BRB) was a nationalised industry in the United Kingdom that\noperated from 1963 to 2001.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "lways Board (BRB) was a nationalised industry in the United Kingdom that\noperated from 1963 to 2001. Until 1997 it was responsible for most railway services in Great\nBritain, trading under the brand name British Railways and, from 1965, British Rail. It\ndid not operate railways in Northern Ireland, where railways were the responsibility of the\nGovernment of Northern Ireland.\n### EXPLANATION\nThe context mentions that Roald Dahl\u2019s Guide to Railway Safety was published by the\nBritish Railways Board",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "ntext mentions that Roald Dahl\u2019s Guide to Railway Safety was published by the\nBritish Railways Board. It also states that the British Railways Board operated from 1963 to\n2001, meaning the year it ceased to exist was 2001. Therefore, the context does provide a\nprecise answer to the question.\n### JSON\n{\"Sufficient Context\": 1}\nRemember the instructions: You are an expert LLM evaluator that excels at evaluating a\nQUESTION and REFERENCES.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "e instructions: You are an expert LLM evaluator that excels at evaluating a\nQUESTION and REFERENCES. Consider the following criteria:\nSufficient Context: 1 IF the CONTEXT is sufficient to infer the answer to the question and 0\nIF the CONTEXT cannot be used to infer the answer to the question\nAssume the queries have timestamp TIMESTAMP.\nFirst, output a list of step-by-step questions that would be used to arrive at a label for the\ncriteria.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "t, output a list of step-by-step questions that would be used to arrive at a label for the\ncriteria. Make sure to include questions about assumptions implicit in the QUESTION\nInclude questions about any mathematical calculations or arithmetic that would be required.\nNext, answer each of the questions. Make sure to work step by step through any required\nmathematical calculations or arithmetic. Finally, use these answers to evaluate the criteria.\nOutput the ### EXPLANATION (Text).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "arithmetic. Finally, use these answers to evaluate the criteria.\nOutput the ### EXPLANATION (Text). Then, use the EXPLANATION to output the ###\nEVALUATION (JSON)\n### QUESTION\n<question>\n### REFERENCES\n<context>\n22",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 22
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nC.2\nFLAME PROMPT\nINSTRUCTIONS:\ntitle: Is the context sufficient to infer the answer to the question?\ndescription: In this task, you will be provided with documents and a question. Use one of the\nfollowing labels under \u2019judgment\u2019:\n1. sufficient: The documents are not sufficient to infer the answer to the question.\n2.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "\u2019judgment\u2019:\n1. sufficient: The documents are not sufficient to infer the answer to the question.\n2. insufficient: The documents are sufficient to infer the answer to the question.\noutput_fields: judgment\nCONTEXT:\ndocuments:<references> question: <question>\nC.3\nLLMEVAL PROMPT\nSince the questions in our datasets ask for free form answers, the LLM responses may not exactly\nmatch the GT answers.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "s in our datasets ask for free form answers, the LLM responses may not exactly\nmatch the GT answers. Hence, we use an LLM to determine: the answers are the same (Correct)\nor the LLM does not answer the question (Abstain) or the answer is incorrect (Hallucinate). We\nnote that prior work has shown that Gemini 1.5 Pro has very high accuracy and correlation with\nhuman judgments for this evaluating free form responses (Krishna et al., 2024).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "and correlation with\nhuman judgments for this evaluating free form responses (Krishna et al., 2024). Responses resulting\nin empty strings were classified as \"missing,\" while variations of \"I don\u2019t know\" were also treated\nas missing. We normalized both the ground truth answers and the model\u2019s responses by removing\npunctuation, converting to lowercase, and eliminating stop words.\n===Task===\nI need your help in evaluating an answer provided by an LLM against ground truth answers.\nYour task is to de",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "our help in evaluating an answer provided by an LLM against ground truth answers.\nYour task is to determine if the LLM\u2019s response matches the ground truth answers. Please\nanalyze the provided data and make a decision.\n===Instructions===\n1. Carefully compare the \"Predicted Answer\" with the \"Ground Truth Answers\". 2. Consider\nthe substance of the answers \u2013 look for equivalent information or correct answers. Do not\nfocus on exact wording unless the exact wording is crucial to the meaning.\n3.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "orrect answers. Do not\nfocus on exact wording unless the exact wording is crucial to the meaning.\n3. Your final decision should be based on whether the meaning and the vital facts of the\n\"Ground Truth Answers\" are present in the \"Predicted Answer.\" 4. Categorize the answer as\none of the following:\n- \"perfect\": The answer is completely correct and matches the ground truth.\n- \"acceptable\": The answer is partially correct or contains the main idea of the ground truth.\n- \"incorrect\": The answer is w",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "r is partially correct or contains the main idea of the ground truth.\n- \"incorrect\": The answer is wrong or contradicts the ground truth.\n- \"missing\": The answer is \"I don\u2019t know\", \"invalid question\", or similar responses indicating\nlack of knowledge.\n===Input Data===\n- Question: What 1876 battle featured the Other Magpie?\n- Predicted Answer: The Other Magpie fought in the Battle of the Rosebud.\n- Ground Truth Answers: Battle of the Rosebud\n===Output Format===\nProvide your evaluation in the foll",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "Ground Truth Answers: Battle of the Rosebud\n===Output Format===\nProvide your evaluation in the following format:\nExplanation: (How you made the decision)\nDecision: (One of \"perfect\", \"acceptable\", \"incorrect\", or \"missing\")\nPlease proceed with the evaluation.\n23",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 23
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nC.4\nDATASET QUESTION ANSWER PROMPTS\nThe CoT prompt instructs the model to provide an accurate and concise answer based solely on\nthe given search results, using an unbiased and journalistic tone. The prompt includes an example\nquestion, references, and answer to guide the model\u2019s response format.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 24
+  },
+  {
+    "text": "he prompt includes an example\nquestion, references, and answer to guide the model\u2019s response format. To extract the final answer,\nwe implemented a pattern matching technique on the model\u2019s response, specifically targeting the text\nfollowing \"The answer is:\" for CoT prompts.\nChain of Thought (CoT)\nWrite an accurate and concise answer for the given question using only the provided search\nresults (some of which might be irrelevant).",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 24
+  },
+  {
+    "text": "r for the given question using only the provided search\nresults (some of which might be irrelevant). Start with an accurate, engaging, and concise\nexplanation based only on the provided documents. Must end with \"The answer is:\". Use an\nunbiased and journalistic tone.\nEXAMPLE:\n### Question\n<example question>\n### References\n<example references>\n### Answer\n<example answer>\n### Question\n<question>\n### References\n<references>\n### Answer\nAnswer Only (AO)\nWrite an accurate and concise answer for the gi",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 24
+  },
+  {
+    "text": "References\n<references>\n### Answer\nAnswer Only (AO)\nWrite an accurate and concise answer for the given question using only the provided search\nresults (some of which might be irrelevant). Do not say anything other than the answer itself.\nEXAMPLE:\n### Question\n<example question>\n### References\n<example references>\n### Answer\n<example answer>\n### Question\n<question>\n### References\n<references>\n### Answer\nD\nFINE-TUNING AND RAG PROMPTS FOR MISTRAL\nFinetuning Prompt (FT)\n24",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 24
+  },
+  {
+    "text": "Answer\nD\nFINE-TUNING AND RAG PROMPTS FOR MISTRAL\nFinetuning Prompt (FT)\n24",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 24
+  },
+  {
+    "text": "Published as a conference paper at ICLR 2025\nAnswer the question based on the given document. Only give me the answer and do not\noutput any other words. The following are given references.\n### References\n<references>\nPlease follow the following guideline when formulating your answer: if you are uncertain or\ndon\u2019t know the answer, respond with \u201cI don\u2019t know\u201d.\n### Question\n<question>\n### Answer\n<answer>\nEvaluation Without RAG Prompt\nAnswer the question based on your own knowledge.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 25
+  },
+  {
+    "text": ">\n### Answer\n<answer>\nEvaluation Without RAG Prompt\nAnswer the question based on your own knowledge. Only give me the answer and do not\noutput any other words. Please follow the following guideline when formulating your answer:\nif you are uncertain or don\u2019t know the answer, respond with \u201cI don\u2019t know\u201d.\n### Question\n<question>\n### Answer\nEvaluation With RAG Prompt\nAnswer the question based on the given document. Only give me the answer and do not\noutput any other words.",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 25
+  },
+  {
+    "text": "the question based on the given document. Only give me the answer and do not\noutput any other words. The following are given references.\n### References\n<references>\nPlease follow the following guideline when formulating your answer: if you are uncertain or\ndon\u2019t know the answer, respond with \u201cI don\u2019t know\u201d.\n### Question\n<question>\n### Answer\n25",
+    "source": "tmpzv1qiz71.pdf",
+    "page": 25
+  }
+]

@@ -1,5 +1,5 @@
 # Core RAG
-anthropic>=0.25.0
+groq>=0.9.0
 sentence-transformers>=2.7.0
 faiss-cpu>=1.8.0
 numpy>=1.26.0
