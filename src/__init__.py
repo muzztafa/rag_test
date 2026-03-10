@@ -1,3 +1,3 @@
-from .rag import PaperRAG
+from .rag import DocsRAG
 
-__all__ = ["PaperRAG"]
+__all__ = ["DocsRAG"]

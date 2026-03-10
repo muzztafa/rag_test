@@ -1,52 +1,62 @@
-# 📚 Paper RAG
+# 🔍 Docs RAG
 
-A progressive RAG project for learning retrieval-augmented generation — starting
-simple and adding complexity week by week.
+Chat with any documentation site. Give it a URL, it crawls and indexes the content, then you can ask questions and get cited answers.
 
 ## Stack
+- **Crawler**: `requests` + `beautifulsoup4` (static), `playwright` (JS-rendered fallback)
 - **Embeddings**: `sentence-transformers` (all-MiniLM-L6-v2)
-- **Vector store**: `faiss-cpu` (local, no server needed)
-- **LLM**: Claude via `anthropic` SDK
-- **PDF parsing**: `pymupdf`
-- **UI**: `streamlit`
+- **Vector store**: `faiss-cpu`
+- **LLM**: Groq (llama-3.1-8b-instant)
+- **UI**: Streamlit
 
 ---
 
 ## Setup
 
 ```bash
-# 1. Clone / enter the project
-cd paper-rag
-
-# 2. Create a virtual env
+# 1. Create virtual env
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # Mac/Linux
 
-# 3. Install deps
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 4. Set your Anthropic API key
-export ANTHROPIC_API_KEY="sk-ant-..."
+# 3. Install Playwright browser (for JS-rendered sites)
+playwright install chromium
+
+# 4. Set Groq API key (get one free at console.groq.com)
+$env:GROQ_API_KEY="gsk_..."   # PowerShell
+# set GROQ_API_KEY=gsk_...    # Command Prompt
 ```
 
 ---
 
 ## Usage
 
-### Option A — Streamlit UI (recommended)
+### Streamlit UI
 ```bash
 streamlit run app.py
 ```
-Then open http://localhost:8501, upload PDFs via the sidebar, and ask questions.
 
-### Option B — CLI
+Use the **"Crawl a site"** tab to auto-crawl an entire docs site, or **"Paste URLs"** to index specific pages manually.
+
+### CLI
 ```bash
-# Drop PDFs into data/papers/ then:
-python main.py index
+# Crawl a whole site
+python main.py crawl https://fastapi.tiangolo.com/
 
-# Ask questions
-python main.py ask "What methods do these papers use for evaluation?"
-python main.py ask   # interactive mode
+# Index specific pages
+python main.py add https://docs.example.com/intro https://docs.example.com/api
+
+# Ask questions (interactive)
+python main.py ask
+
+# One-shot question
+python main.py ask "how do I add middleware in FastAPI?"
+
+# See what's indexed
+python main.py sources
 ```
 
 ---
@@ -54,62 +64,43 @@ python main.py ask   # interactive mode
 ## Project Structure
 
 ```
-paper-rag/
+docs-rag/
 ├── app.py              # Streamlit UI
-├── main.py             # CLI entry point
+├── main.py             # CLI
 ├── requirements.txt
 ├── src/
 │   ├── __init__.py
-│   ├── rag.py          # Core pipeline (index, retrieve, generate)
-│   ├── parser.py       # PDF → (page, text) extraction
-│   └── chunker.py      # Text → overlapping chunks
+│   ├── rag.py          # Core pipeline
+│   ├── crawler.py      # Web crawling & HTML parsing
+│   └── chunker.py      # Text chunking
 └── data/
-    ├── papers/         # Drop your PDFs here
-    └── index/          # Auto-generated FAISS index + chunks.json
+    └── index/          # Persisted FAISS index + chunks.json
 ```
 
 ---
 
-## Learning Roadmap
+## Good sites to try
 
-### ✅ Week 1 — Naive RAG (this branch)
-- [x] PDF parsing with pymupdf
-- [x] Fixed-size chunking with overlap
-- [x] Dense retrieval with FAISS (L2 distance)
-- [x] Prompt engineering for citation-aware answers
-- [x] Persistent index (save/load)
-
-### 🔜 Week 2 — Better Retrieval
-- [ ] **Semantic chunking** — split on embedding similarity drops instead of fixed size
-- [ ] **Hybrid search** — combine FAISS (semantic) + BM25 (keyword) with RRF fusion
-- [ ] **Metadata filtering** — filter by paper/author/year before semantic search
-- [ ] **Re-ranking** — use a cross-encoder to re-score top-k results
-
-### 🔜 Week 3 — Advanced Techniques
-- [ ] **HyDE** — generate a hypothetical answer, embed it, use that for retrieval
-- [ ] **Multi-query** — generate N query variants, retrieve for each, merge results
-- [ ] **Parent-child chunking** — retrieve small chunks, return larger context window
-- [ ] **ChromaDB** — swap out FAISS for a proper vector DB with metadata support
-
-### 🔜 Week 4 — Polish
-- [ ] Streaming responses
-- [ ] Conversation history (multi-turn)
-- [ ] Evaluation with RAGAS (faithfulness, answer relevancy, context precision)
+| Site | URL |
+|---|---|
+| FastAPI | https://fastapi.tiangolo.com/ |
+| Streamlit | https://docs.streamlit.io/ |
+| Pydantic | https://docs.pydantic.dev/latest/ |
+| Tailwind CSS | https://tailwindcss.com/docs/ |
 
 ---
 
-## Key Concepts to Understand
+## How the crawler works
 
-**Why chunking matters**: LLMs have limited context windows. We split docs into
-chunks so we only send the *relevant* parts to the model, not the whole paper.
+1. Fetches the start URL with `requests` (fast)
+2. If the page returns very little text, falls back to `playwright` (handles JS-rendered sites)
+3. Strips nav/footer/scripts, targets the main content area using common CSS selectors
+4. Extracts all same-domain links and queues them for crawling
+5. Stays within the same URL path prefix to avoid crawling unrelated pages
 
-**Why overlap?**: Overlap between chunks prevents answers from being split across
-chunk boundaries. If a key sentence lands at the end of chunk N, it also appears
-at the start of chunk N+1.
-
-**L2 vs cosine distance**: FAISS `IndexFlatL2` uses Euclidean distance. For
-normalized embeddings (sentence-transformers normalizes by default), L2 and
-cosine similarity produce equivalent rankings.
-
-**Top-k tradeoff**: Higher k = more context = potentially better answer, but also
-more noise and higher token cost. k=5 is a good default; experiment!
+## Week 2 upgrade ideas
+- [ ] Respect `robots.txt`
+- [ ] Sitemap.xml parsing for smarter URL discovery
+- [ ] Hybrid search: BM25 + FAISS (better for code snippets and exact terms)
+- [ ] Re-crawl changed pages (store `last_crawled` timestamp per URL)
+- [ ] Deduplicate near-identical pages before indexing
